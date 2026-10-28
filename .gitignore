@@ -15,6 +15,9 @@ env/
 # Sorties locales du pipeline (regenerees a la demande)
 /SORTIE_PIPELINE/
 /_previews/
+
+# Exports WhatsApp uploades (stockage persistant local)
+/data/
 _enc_check.txt
 *.tmp
 

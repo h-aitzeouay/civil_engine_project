@@ -1,7 +1,11 @@
 ﻿from __future__ import annotations
 
+import os
+import re
 import shutil
 import tempfile
+import zipfile
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, UploadFile
@@ -60,8 +64,27 @@ from civil_engine.plans.optimized_combined_foundation_dxf import generate_optimi
 
 app = FastAPI(
     title="civil_engine API — INGENIERIE.COM",
-    version="0.35.0",
+    version="0.36.0",
 )
+
+
+# Dossier de stockage persistant des exports WhatsApp.
+# Configurable via la variable d'environnement WHATSAPP_UPLOAD_DIR
+# (par defaut : ./data/whatsapp a la racine d'execution).
+WHATSAPP_UPLOAD_DIR = Path(
+    os.environ.get("WHATSAPP_UPLOAD_DIR", "data/whatsapp")
+)
+
+
+def sanitize_filename(filename: str | None) -> str:
+    """
+    Garde uniquement le nom de base et neutralise les caracteres risques
+    (traversee de chemin, espaces, caracteres speciaux).
+    """
+    base = Path(filename or "").name
+    base = base.replace(" ", "_")
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", base)
+    return safe or "whatsapp_export.zip"
 
 
 @app.get("/health")
@@ -3317,6 +3340,79 @@ async def project_summary_report_pdf(
             content={
                 "status": "ERROR",
                 "message": "Erreur pendant l'export PDF du rapport de synthese projet.",
+                "detail": str(error),
+            },
+        )
+
+
+@app.post("/upload-whatsapp")
+async def upload_whatsapp(
+    whatsapp_zip: UploadFile = File(...),
+) -> JSONResponse:
+    """
+    Recoit un export WhatsApp (.zip : _chat.txt + medias) et l'enregistre
+    tel quel dans le dossier de stockage persistant, sans traitement.
+
+    Le fichier est renomme avec un horodatage pour eviter tout ecrasement,
+    puis valide comme archive ZIP. Le dossier de destination est configurable
+    via la variable d'environnement WHATSAPP_UPLOAD_DIR.
+    """
+    safe_name = sanitize_filename(whatsapp_zip.filename)
+
+    if not safe_name.lower().endswith(".zip"):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "ERROR",
+                "message": "Seuls les exports WhatsApp au format .zip sont acceptes.",
+                "detail": f"Fichier recu : {whatsapp_zip.filename!r}",
+            },
+        )
+
+    try:
+        WHATSAPP_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        stored_name = f"{timestamp}_{safe_name}"
+        stored_path = WHATSAPP_UPLOAD_DIR / stored_name
+
+        with stored_path.open("wb") as buffer:
+            shutil.copyfileobj(whatsapp_zip.file, buffer)
+
+        # Validation : l'archive doit etre un ZIP valide.
+        if not zipfile.is_zipfile(stored_path):
+            stored_path.unlink(missing_ok=True)
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "status": "ERROR",
+                    "message": "Le fichier recu n'est pas une archive ZIP valide.",
+                    "detail": f"Fichier recu : {whatsapp_zip.filename!r}",
+                },
+            )
+
+        with zipfile.ZipFile(stored_path) as archive:
+            entry_count = len(archive.namelist())
+
+        return JSONResponse(
+            status_code=201,
+            content={
+                "status": "OK",
+                "message": "Export WhatsApp enregistre avec succes.",
+                "original_filename": whatsapp_zip.filename,
+                "stored_filename": stored_name,
+                "stored_path": str(stored_path.resolve()),
+                "size_bytes": stored_path.stat().st_size,
+                "entry_count": entry_count,
+            },
+        )
+
+    except Exception as error:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "ERROR",
+                "message": "Erreur pendant l'enregistrement de l'export WhatsApp.",
                 "detail": str(error),
             },
         )
