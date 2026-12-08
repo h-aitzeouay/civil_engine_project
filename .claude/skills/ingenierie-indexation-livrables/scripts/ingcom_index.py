@@ -2,10 +2,11 @@
 Indexation des livrables INGENIERIE.COM, liee aux projets Dolibarr.
 
 Code livrable :  ING-<AFFAIRE>-<PHASE>-<LOT>-<TYPE>-<NNN>-<INDICE>
-Exemple       :  ING-PJ2611_0007-EXE-STR-NDC-001-A
+Exemple       :  ING-PJ2611-0007-EXE-STR-NDC-001-A
 
-- AFFAIRE : reference du projet Dolibarr, normalisee ('/', '-', '.' -> '_')
-            (pas de point : il serait pris pour une extension de fichier)
+- AFFAIRE : reference du projet Dolibarr, normalisee : '/', '_', '.', espaces -> '-'
+            (pas de point : il serait pris pour une extension de fichier). L'affaire peut
+            contenir des tirets : le code se lit grace a la liste fermee des phases.
 - PHASE, LOT, TYPE : listes fermees ci-dessous
 - NNN     : numero d'ordre par (affaire, phase, lot, type)
 - INDICE  : A, B, C... (revision) ; 0 pour un document de travail non diffuse
@@ -72,17 +73,18 @@ STATUTS = {
 }
 
 CODE_RE = re.compile(
-    r"^ING-(?P<affaire>[A-Z0-9_]+)-(?P<phase>[A-Z]{3})-(?P<lot>[A-Z]{3})"
-    r"-(?P<type>[A-Z]{2,3})-(?P<num>\d{3})-(?P<indice>[A-Z]|0)$"
+    r"^ING-(?P<affaire>[A-Z0-9]+(?:-[A-Z0-9]+)*?)-(?P<phase>" + "|".join(PHASES) + r")"
+    r"-(?P<lot>" + "|".join(LOTS) + r")-(?P<type>" + "|".join(TYPES) + r")"
+    r"-(?P<num>\d{3})-(?P<indice>[A-Z]|0)$"
 )
 
 
 def normaliser_affaire(ref_dolibarr: str) -> str:
-    """'PJ2611-0007' -> 'PJ2611_0007' ; '48/INV/2025' -> '48_INV_2025'."""
+    """'PJ2611-0007' -> 'PJ2611-0007' ; '48/INV/2025' -> '48-INV-2025'."""
     s = ref_dolibarr.strip().upper()
-    s = re.sub(r"[/\-\s_.]+", "_", s)
-    s = re.sub(r"[^A-Z0-9_]", "", s)
-    return s.strip("_")
+    s = re.sub(r"[/\-\s_.]+", "-", s)
+    s = re.sub(r"[^A-Z0-9-]", "", s)
+    return s.strip("-")
 
 
 def url_fiche_projet(projet_id: int) -> str:

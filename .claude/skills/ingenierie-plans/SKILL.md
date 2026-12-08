@@ -7,8 +7,8 @@ description: Règles de mise en page, de dessin et d'indexation des plans DXF d'
 
 > Statut : **VALIDÉ le 08/12/2026** — les deux cartouches sont en service :
 > **H** (bandeau horizontal + bloc d'indexation avec QR Dolibarr) et
-> **V** (colonne verticale, QR dans le cadre Notes). Le choix entre H et V se fait par planche ;
-> à défaut d'indication, demander à l'ingénieur.
+> **V** (colonne verticale, QR dans le cadre Notes). **Le choix H ou V revient à l'utilisateur ;
+> s'il ne précise rien, tous les plans sont en H** (`planche()` prend `"horizontal"` par défaut).
 
 ## Sources qui font foi
 
@@ -58,7 +58,7 @@ Toujours rendre la planche en PDF/PNG et la regarder avant de la présenter (`re
 ## Points relevés
 
 - Ancien gabarit de production (`civil_engine/plans/templates/Cartouche_A3.dxf` + `cartouche.py`) : « Dessiné par » et « Vérifié par » sont intervertis, et le logo en contours recouvre l'adresse. À remplacer par `cartouche_ing.py` après validation.
-- Cartouches fournis : le n° « Tel 2 : +2126626041541 » compte un chiffre de trop (à confirmer) ; le gabarit vertical, nommé A0, porte « Format A3 » et a les proportions ISO. Il est normalisé en A3 ; pour un autre format, mettre à l'échelle par √2 à chaque format.
+- Coordonnées du bureau dans les cartouches : reprises du **papier à en-tête officiel** (adresse, trois téléphones, e-mail), qui prime sur les fichiers DXF d'origine (ceux-ci portaient un téléphone erroné et un ancien numéro). Le gabarit vertical, nommé A0, porte « Format A3 » et a les proportions ISO. Il est normalisé en A3 ; pour un autre format, mettre à l'échelle par √2 à chaque format.
 
 ## Prototypes
 

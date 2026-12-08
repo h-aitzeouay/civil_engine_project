@@ -21,6 +21,35 @@ from ezdxf.math import Matrix44
 
 A3 = (420.0, 297.0)
 
+# Coordonnees du bureau, d'apres le papier a en-tete officiel (Papier_Entete_INGENIERIE_COM.pdf)
+ADRESSE = ["N°11 Lots Al Wifaq, Étg 1,", "Bur 2, 12003 Témara"]
+TELS = ["Tél +212 5 37 410 220", "Tél +212 6 662 604 154", "Tél +212 6 66 685 879"]
+EMAIL = "contact@ingenieriecom.com"
+
+
+def coordonnees(e, brut: str, sens: str) -> None:
+    """Remplace adresse, telephones et e-mail du gabarit par ceux du papier a en-tete."""
+    prefixe = ""
+    if e.dxftype() == "MTEXT":
+        m = re.match(r"^(\{(?:\\[A-Za-z][^;]*;)+)", e.text)
+        prefixe = m.group(1) if m else ""
+    def ecrire(t):
+        poser(e, prefixe + t + ("}" if prefixe else ""))
+    if sens == "horizontal":
+        table = {"LOTS N 11": ADRESSE[0], "1;BUR2": ADRESSE[1], "Tel 1": TELS[0], "Tel 2": TELS[1],
+                 "Tel 3": TELS[2], "Email": "Email : " + EMAIL}
+        for debut, val in table.items():
+            if brut.startswith(debut):
+                ecrire(val)
+                return
+    else:
+        if brut.startswith("LOTS"):
+            ecrire("\\P".join(ADRESSE))
+        elif brut.startswith("Tel 1"):
+            ecrire("\\P".join(TELS))
+        elif brut.startswith("Email"):
+            ecrire("Email : " + EMAIL)
+
 # texte d'exemple (debut, apres nettoyage) -> champ
 CHAMPS_HORIZONTAL = [
     ("Site pilote S05", "{PLAN_TITRE}"),
@@ -113,9 +142,8 @@ def normaliser(src: Path, dst: Path, champs, sens: str) -> None:
             elif sens == "horizontal" and brut == "1":
                 poser(e, "{REV1_N}")
                 e.dxf.layer = "CARTOUCHE_CHAMPS"
-            elif "contact@" in brut:
-                poser(e, "Email : contact@ingenieriecom.com" if e.dxftype() == "TEXT"
-                      else texte_de(e))
+            elif brut.startswith(("LOTS", "1;BUR2", "Tel ", "Email")):
+                coordonnees(e, brut, sens)
             elif sens == "vertical" and "villa dar bouazza" in brut:
                 # titre d'affaire (notes) et rappel en rouge
                 poser(e, "{NOTES}" if e.dxf.layer != "POTEAUX" else "{AFFAIRE_TITRE}")

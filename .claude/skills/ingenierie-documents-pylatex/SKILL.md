@@ -19,7 +19,7 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 - Couleurs relevées sur le logo : rouge `#CB1F35`, rouge vif `#ED1C24`, noir `#221F1F`, gris `#6C6E70`, fond `#F4F4F5`.
 - Police sans empattement (Helvetica), A4, marges 22/20 mm.
 - Logo : `assets/logo_ingenierie.pdf`, vectorisé depuis le logo officiel (`assets/logo_officiel_source.jpg`) par `scripts/vectoriser_logo.py`, qui produit aussi `logo_officiel.json` pour les cartouches DXF. Si le bureau fournit un jour un SVG ou un PDF vectoriel natif, le substituer.
-- Coordonnées : celles des cartouches officiels (Témara, `contact@ingenieriecom.com`).
+- Coordonnées et mentions légales : `SOCIETE`, d'après le **papier à en-tête officiel** (adresse, téléphones, fax, e-mail, site, capital, RC, TP, IF, CNSS, ICE). Le pied de la page de garde reprend le pied du papier à en-tête.
 - En-tête : logo + type de document + affaire. Pied de page : code livrable, mention de confidentialité, page X/Y.
 - Page de garde : **variante A (classique)**, c'est la charte validée : logo centré, filets rouges, affaire, titre, puis en bas le code livrable, la phase, le lot, l'indice, la réf. Dolibarr et le QR. Coordonnées du bureau en pied de garde. Les variantes B (bandeau) et C (cartouche) restent dans le code mais ne s'utilisent pas sans demande explicite.
 - Fiche d'identification : `fiche="page"` (code, affaire, MO, phase/lot, Dolibarr, visas établi/vérifié/approuvé, suivi des indices) pour NDC, RAP, CPS, MET ; `fiche="compacte"` pour CR, PV, COU, BOR, FIC.
@@ -31,7 +31,7 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 
 ## Règles du bureau
 
-- Toute note issue des calculs automatiques (`civil_engine`) se termine par une **réserve d'ingénierie** : prédimensionnement à vérifier et viser par un ingénieur structure (cf. `REGLES_PERMANENTES_INGENIERIE_COM.md`).
+- Les réserves d'ingénierie sont **techniques uniquement** (données manquantes, hypothèses à confirmer). Aucune mention qui trahit une production automatique (outils, méthode, logiciel) et pas de mention « document soumis à la validation et à la signature de l'ingénieur en chef » (remarques bagen n° 41 et 42).
 - Normes citées : BAEL 91 mod. 99 / EC2, RPS 2000 (2011) ; unités SI, virgule décimale, espace fine pour les milliers.
 - Texte saisi en Unicode ; les symboles ≈ ≤ ≥ ≠ φ Δ σ ρ γ → sont pris en charge. Les équations passent par `latex()`.
 - Compilation : `latexmk -pdf` (plusieurs passes pour le sommaire, LastPage et la page de garde TikZ). Paquets requis : TeX Live latex-extra, fonts-recommended, lang-french ; Python : `pylatex`.
@@ -44,4 +44,3 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 ## Reste à faire après validation
 
 - Remplacer `civil_engine/reports/*` (python-docx / reportlab) par cette charte pour les exports PDF.
-- Compléter `SOCIETE["mentions"]` (RC, IF, ICE).

@@ -1,5 +1,5 @@
 {
-  "affaire": "PJ2611_0007",
+  "affaire": "PJ2611-0007",
   "projet_dolibarr": {
     "id": 26,
     "ref": "PJ2611-0007",
@@ -9,7 +9,7 @@
   },
   "livrables": [
     {
-      "code": "ING-PJ2611_0007-EXE-STR-NDC-001-A",
+      "code": "ING-PJ2611-0007-EXE-STR-NDC-001-A",
       "titre": "Note de calcul des fondations",
       "phase": "EXE",
       "lot": "STR",
@@ -29,16 +29,16 @@
       },
       "fichiers": [
         {
-          "nom": "PROTO-A-classique__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
-          "sha256": "1e20dc9dc14a9800113949b16c0d69f04d12d7844306e93e15405bfa1492d7a6"
+          "nom": "PROTO-A-classique__ING-PJ2611-0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "85e88141ccd09be652f6d996f73a40062785020ec6c66156185174ed7bfbf741"
         },
         {
-          "nom": "PROTO-B-bandeau__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
-          "sha256": "68719db88fea8fe323cc9528822c98187b6bbd991637b78d19f2a2478abd89bd"
+          "nom": "PROTO-B-bandeau__ING-PJ2611-0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "a7253a31080638b68dfb92c244042c4f6d44a45ac9419cdd62f62e4d78959213"
         },
         {
-          "nom": "PROTO-C-cartouche__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
-          "sha256": "8975d470dfd813095cf7268778a1eb6ea3b8221110cfc8a73fbae6e6b6d81770"
+          "nom": "PROTO-C-cartouche__ING-PJ2611-0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "0d4d1d6a6bb82243cdd5ac18dcea16589d4d2dd166bf530e42a33ab76c818ac2"
         }
       ],
       "historique": [
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "code": "ING-PJ2611_0007-EXE-STR-PLN-001-A",
+      "code": "ING-PJ2611-0007-EXE-STR-PLN-001-A",
       "titre": "Plan de fondations — ferraillage",
       "phase": "EXE",
       "lot": "STR",
@@ -80,7 +80,7 @@
       ]
     },
     {
-      "code": "ING-PJ2611_0007-EXE-STR-PLN-002-A",
+      "code": "ING-PJ2611-0007-EXE-STR-PLN-002-A",
       "titre": "Plan de coffrage fondations",
       "phase": "EXE",
       "lot": "STR",
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "code": "ING-PJ2611_0007-EXE-STR-MET-001-A",
+      "code": "ING-PJ2611-0007-EXE-STR-MET-001-A",
       "titre": "Avant-métré fondations",
       "phase": "EXE",
       "lot": "STR",
@@ -138,7 +138,7 @@
       ]
     },
     {
-      "code": "ING-PJ2611_0007-SUI-STR-CR-001-A",
+      "code": "ING-PJ2611-0007-SUI-STR-CR-001-A",
       "titre": "Compte rendu de visite de chantier n°1",
       "phase": "SUI",
       "lot": "STR",
@@ -158,8 +158,8 @@
       },
       "fichiers": [
         {
-          "nom": "PROTO-CR__ING-PJ2611_0007-SUI-STR-CR-001-A.pdf",
-          "sha256": "14268222891e0a04a706dcaa2f456beaa224f48819ad10468fab0191d3a30b90"
+          "nom": "PROTO-CR__ING-PJ2611-0007-SUI-STR-CR-001-A.pdf",
+          "sha256": "54b36dcbb093ef75592d0f5d48138fb20bcf288ec58e8e87d0ce9990547a7c09"
         }
       ],
       "historique": [
@@ -172,7 +172,7 @@
       ]
     },
     {
-      "code": "ING-PJ2611_0007-EXE-GEN-BOR-001-A",
+      "code": "ING-PJ2611-0007-EXE-GEN-BOR-001-A",
       "titre": "Bordereau d'envoi — dossier fondations",
       "phase": "EXE",
       "lot": "GEN",
@@ -192,8 +192,8 @@
       },
       "fichiers": [
         {
-          "nom": "PROTO-BOR__ING-PJ2611_0007-EXE-GEN-BOR-001-A.pdf",
-          "sha256": "248bc540053261e4f3749aafa29c4776268c6952ceef66ba240ead66f1c527de"
+          "nom": "PROTO-BOR__ING-PJ2611-0007-EXE-GEN-BOR-001-A.pdf",
+          "sha256": "8681a6075b0dfef1d0e2df7b0785453b456b042309dc1f26dcaa64beb848fce6"
         }
       ],
       "historique": [

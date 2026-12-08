@@ -61,9 +61,8 @@ A_s &= \frac{N_u\,(A-a)}{8\,d\,f_{yd}} = 14{,}8~\text{cm}^2 \;\Rightarrow\; 10\,
                ["S2 (P06)", "2,40 × 2,40 × 0,55", "9 HA14 / 9 HA14", "0,84", "WARNING"],
                ["SC1 (P07-P08)", "4,80 × 2,20 × 0,70", "14 HA16 / 12 HA14", "1,06", "NOT_OK"]],
               colonnes="X c c c c", legende="Tableau 2 — Les statuts sont colorés automatiquement")
-    d.reserve("Note de prédimensionnement établie avec l'aide d'outils automatiques. "
-              "Elle doit être vérifiée et visée par un ingénieur structure avant toute diffusion "
-              "pour exécution.")
+    d.reserve("Dimensions des semelles à confirmer à réception du rapport géotechnique définitif "
+              "(contrainte admissible retenue : 2,0 bars).")
 
 
 def main(sortie: Path) -> list[Path]:

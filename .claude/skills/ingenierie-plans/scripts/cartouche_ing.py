@@ -157,14 +157,18 @@ def qr(msp, url: str, x: float, y: float, cote: float, calque: str = "INDEX_QR")
 
 
 # ---------------------------------------------------------------- planche
-def planche(gabarit: str, valeurs: dict[str, str], revisions: list[dict[str, str]],
+def planche(gabarit: str = "horizontal", valeurs: dict[str, str] | None = None,
+            revisions: list[dict[str, str]] | None = None,
             dolibarr: dict | None = None, code: str = "") -> ezdxf.document.Drawing:
     """
     Charge le gabarit, remplit les champs, les revisions (plus ancienne en haut),
     pose le logo officiel, le QR Dolibarr (gabarit vertical) et les variables
     d'en-tete ING_CODE / ING_DOLIBARR_REF / ING_DOLIBARR_ID.
     """
-    g = GABARITS[gabarit]
+    # Choix du cartouche laisse a l'utilisateur ; a defaut, tous les plans sont en H (horizontal).
+    g = GABARITS[gabarit or "horizontal"]
+    valeurs = valeurs or {}
+    revisions = revisions or []
     doc = ezdxf.readfile(str(ASSETS / g["fichier"]))
     msp = doc.modelspace()
     larg = g["largeurs"]
@@ -220,6 +224,10 @@ def planche(gabarit: str, valeurs: dict[str, str], revisions: list[dict[str, str
 
 
 def code_sur_deux_lignes(code: str) -> str:
-    """'ING-PJ2611_0007-EXE-STR-PLN-001-A' -> 'ING-PJ2611_0007-\\PEXE-STR-PLN-001-A'"""
-    p = code.split("-", 2)
-    return f"{p[0]}-{p[1]}-\\P{p[2]}"
+    """'ING-PJ2611-0007-EXE-STR-PLN-001-A' -> 'ING-PJ2611-0007-\\PEXE-STR-PLN-001-A'
+    (coupure juste avant la phase ; l'affaire peut contenir des tirets)."""
+    import sys
+    sys.path.insert(0, str(ICI.parents[1] / "ingenierie-indexation-livrables" / "scripts"))
+    from ingcom_index import analyser_code
+    p = analyser_code(code)
+    return f"ING-{p['affaire']}-\\P{p['phase']}-{p['lot']}-{p['type']}-{p['num']}-{p['indice']}"

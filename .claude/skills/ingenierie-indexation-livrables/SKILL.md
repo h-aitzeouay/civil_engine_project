@@ -5,18 +5,18 @@ description: Codification, numérotation, révisions et registre des livrables I
 
 # Indexation des livrables INGENIERIE.COM
 
-> Statut : **CANEVAS EN ATTENTE DE VALIDATION** par l'ingénieur (prototypes du 08/12/2026).
+> Statut : **CODIFICATION VALIDÉE le 08/12/2026** (séparateur : tiret `-` partout).
 
 ## Code livrable
 
 ```
 ING-<AFFAIRE>-<PHASE>-<LOT>-<TYPE>-<NNN>-<INDICE>
-ING-PJ2611_0007-EXE-STR-NDC-001-A
+ING-PJ2611-0007-EXE-STR-NDC-001-A
 ```
 
 | Champ | Règle |
 |---|---|
-| AFFAIRE | Réf. du **projet Dolibarr**, normalisée : `/ - .` → `_` (`48/INV/2025` → `48_INV_2025`). Jamais de point (pris pour une extension). |
+| AFFAIRE | Réf. du **projet Dolibarr**, normalisée : `/ _ .` et espaces → `-` (`48/INV/2025` → `48-INV-2025`, `PJ2611-0007` inchangé). Jamais de point (pris pour une extension). L'affaire peut contenir des tirets : le code se relit sans ambiguïté grâce aux listes fermées de phases, lots et types. |
 | PHASE | ESQ, APS, APD, PRO, DCE, EXE, SUI, REC, DOE |
 | LOT | STR, VRD, FLU, ELE, ARC, GEO, GEN |
 | TYPE | NDC, RAP, PLN, DET, MET, BPU, CPS, CR, PV, COU, BOR, FIC |
@@ -32,8 +32,9 @@ Détail et libellés : `references/codification.md`. Code de référence : `scri
 3. **Le registre fait foi** : `registre_livrables.json` dans le dossier de l'affaire (classe `Registre`). Il porte l'id, la réf., le titre, le tiers et l'URL de la fiche projet Dolibarr, l'historique des indices et l'empreinte SHA-256 de chaque fichier émis.
 4. Révision : `Registre.reviser(code, objet)` crée l'indice suivant et passe l'ancien au statut `ANN`. L'objet de la révision est obligatoire.
 5. Statuts : `TRAV` → `VISA` → `DIFF` / `BPE` ; `ANN` pour un indice remplacé. Rien n'est `DIFF` sans visa du vérificateur.
-6. Le code apparaît **partout** : page de garde, pied de page et métadonnées PDF (skill `ingenierie-documents-pylatex`), cartouche et variables d'en-tête DXF `ING_CODE`, `ING_DOLIBARR_REF`, `ING_DOLIBARR_ID` (skill `ingenierie-plans`).
-7. Chaque livrable porte un **QR code vers la fiche projet Dolibarr** (`DOLIBARR_URL/projet/card.php?id=<id>`). Définir la variable d'environnement `DOLIBARR_URL`.
+6. Remarque bagen n° 52 (« noms sans tiret ») : la codification validée le 08/12/2026 utilise le tiret ; c'est elle qui s'applique au code livrable et aux noms de fichiers des livrables.
+7. Le code apparaît **partout** : page de garde, pied de page et métadonnées PDF (skill `ingenierie-documents-pylatex`), cartouche et variables d'en-tête DXF `ING_CODE`, `ING_DOLIBARR_REF`, `ING_DOLIBARR_ID` (skill `ingenierie-plans`).
+8. Chaque livrable porte un **QR code vers la fiche projet Dolibarr** (`DOLIBARR_URL/projet/card.php?id=<id>`). Définir la variable d'environnement `DOLIBARR_URL`.
 
 ## Lien avec Dolibarr
 
@@ -45,7 +46,7 @@ Détail et libellés : `references/codification.md`. Code de référence : `scri
 
 ```python
 from ingcom_index import Registre
-reg = Registre("affaires/PJ2611_0007/registre_livrables.json",
+reg = Registre("affaires/PJ2611-0007/registre_livrables.json",
                {"id": 26, "ref": "PJ2611-0007", "titre": "R+5 CASA", "tiers": "..."})
 ndc = reg.nouveau("Note de calcul des fondations", "EXE", "STR", "NDC",
                   auteur="H.AIT ZEOUAY", verificateur="S.BELQLIB", statut="VISA")
