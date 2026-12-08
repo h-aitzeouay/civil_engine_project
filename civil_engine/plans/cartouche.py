@@ -20,9 +20,11 @@ CARTOUCHE_HEIGHT_MM = 297.0
 DRAW_AREA_X_MM = (5.0, 415.0)
 DRAW_AREA_Y_MM = (48.0, 291.0)
 
-# Zone logo (bas-gauche, avant les cases texte), en mm.
-LOGO_AREA_X_MM = (6.0, 128.0)
-LOGO_AREA_Y_MM = (5.0, 43.0)
+# Zone logo (bas-gauche), en mm. La case gauche du cartouche va de x 8.5 a
+# 131.2 mm, mais l'adresse et les telephones du bureau y commencent vers
+# x 70-78 mm : le logo reste a gauche de x 66 mm pour ne jamais les toucher.
+LOGO_AREA_X_MM = (9.0, 66.0)
+LOGO_AREA_Y_MM = (9.0, 41.0)
 
 # Logo image (livre avec le package)
 LOGO_IMAGE = Path(__file__).resolve().parent / "templates" / "logo_ingenierie.png"
@@ -41,8 +43,9 @@ CASE_WIDTH_MM = {
     "plan_number": 55.0,
     "scale": 55.0,
     "date": 55.0,
-    "checked_by": 55.0,
-    "drawn_by": 55.0,
+    # cases noms : de x 332 a 355 mm (bord de la case Echelle / n° de plan)
+    "checked_by": 22.0,
+    "drawn_by": 22.0,
 }
 
 
@@ -90,6 +93,53 @@ def build_cartouche_values(
     }
 
 
+def template_origin(msp) -> tuple[float, float]:
+    """
+    Coin bas-gauche du cadre A3 dans le gabarit (min des LINE).
+    Le gabarit n'est pas dessine a l'origine (environ -1825.8, 1949.1) : ce
+    point sert de point de base au bloc cartouche, pour que les zones en mm
+    (DRAW_AREA_*, LOGO_AREA_*) soient relatives au coin de la planche.
+    """
+    xs, ys = [], []
+    for e in msp.query("LINE"):
+        xs += [e.dxf.start.x, e.dxf.end.x]
+        ys += [e.dxf.start.y, e.dxf.end.y]
+    if not xs:
+        return (0.0, 0.0)
+    return (min(xs), min(ys))
+
+
+# Lignes "Dessiné par" / "Vérifié par" : la valeur est placee selon la LIGNE
+# du cartouche (meme ordonnee que le libelle), pas selon le nom repere.
+# Dans le gabarit, S.BELQLIB est sur "Dessiné par" et H.AIT ZEOUAY sur
+# "Vérifié par" ; se fier au nom a deja inverse les deux personnes.
+_PERSON_PLACEHOLDERS = ("S.BELQLIB", "H.AIT ZEOUAY")
+_PERSON_ROW_LABELS = (("Dessiné par", "drawn_by"), ("Vérifié par", "checked_by"))
+
+
+def _person_row_keys(msp) -> dict[str, str]:
+    """
+    Associe chaque MTEXT nom (handle) a drawn_by / checked_by d'apres le
+    libelle de ligne le plus proche en ordonnee.
+    """
+    labels: list[tuple[float, str]] = []
+    names = []
+    for e in msp.query("MTEXT"):
+        clean = _norm(e.text)
+        for label, key in _PERSON_ROW_LABELS:
+            if clean == label:
+                labels.append((e.dxf.insert.y, key))
+        if clean in _PERSON_PLACEHOLDERS:
+            names.append(e)
+    out: dict[str, str] = {}
+    if len(labels) < 2:
+        return out
+    for e in names:
+        y = e.dxf.insert.y
+        out[e.dxf.handle] = min(labels, key=lambda lk: abs(lk[0] - y))[1]
+    return out
+
+
 # Correspondances : texte repère (normalisé, dans le gabarit) -> clé de valeur.
 # On repère par CONTENU plutôt que par handle, pour survivre à une réédition du gabarit.
 _MATCHERS = [
@@ -98,8 +148,10 @@ _MATCHERS = [
     ("Plan de masse", "plan_title"),
     ("S.1-PCFC-25", "plan_number_skip"),   # numéro de plan : composé séparément
     ("PCFC-25", "project_number"),
-    ("S.BELQLIB", "checked_by"),
-    ("H.AIT ZEOUAY", "drawn_by"),
+    # Repli seulement (si les libelles de ligne sont introuvables) :
+    # positions du gabarit. Normalement resolu par _person_row_keys.
+    ("S.BELQLIB", "drawn_by"),
+    ("H.AIT ZEOUAY", "checked_by"),
     ("As indicated", "scale"),
     ("25/11/2025", "date"),
 ]
@@ -118,12 +170,15 @@ def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
     if project_number:
         plan_number = f"S.1-{project_number}"
 
+    person_keys = _person_row_keys(msp)
+
     for e in msp:
         if e.dxftype() != "MTEXT":
             continue
         clean = _norm(e.text)
         for needle, key in _MATCHERS:
             if needle in clean:
+                key = person_keys.get(e.dxf.handle, key)
                 resolved_key = key
                 if key.endswith("_skip"):
                     # numero de plan : recompose a partir du n projet
@@ -136,6 +191,10 @@ def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
                     new_val = values.get(key, "")
                     if new_val:
                         e.text = _wrap_like(e.text, new_val)
+                    if key in ("drawn_by", "checked_by"):
+                        # largeur de reference du gabarit taillee pour le
+                        # nom d'origine : sans elle, pas de retour a la ligne
+                        e.dxf.width = 0
 
                 # Ajustement de la hauteur de police a la largeur de la case
                 _fit_text_to_case(e, resolved_key)
@@ -176,71 +235,59 @@ def _fit_text_to_case(mtext, key: str) -> None:
             pass
 
 
-def _insert_logo_in_target(target_doc, insert_xy: tuple[float, float], scale: float) -> None:
+def draw_logo_filled(layout, x0: float, y0: float, x1: float, y1: float) -> None:
     """
-    Dessine le logo en TRACE VECTORIEL natif (polylignes) dans la zone logo
-    du cartouche, directement dans le modelspace cible. Autonome : aucune
-    image externe, le logo fait partie du DXF.
+    Logo INGENIERIE.COM en aplats dans le rectangle (x0, y0)-(x1, y1) de
+    `layout` (modelspace, paperspace ou bloc), ratio conserve et centre.
+    Un HATCH plein par couleur RGB, hatch_style = 0 (parite) : les contours
+    interieurs (contre-formes des lettres) restent des trous.
     """
     import json
+    from collections import defaultdict
 
     if not LOGO_VECTORS.exists():
         return
-
     data = json.loads(LOGO_VECTORS.read_text())
     paths = data.get("paths", [])
-    bbox = data.get("bbox")
-    if not paths or not bbox:
+    box = data.get("bbox")
+    if not paths or not box:
         return
 
-    ox, oy, x1, y1 = bbox
-    lw_x = max(x1 - ox, 1e-6)
-    lw_y = max(y1 - oy, 1e-6)
-    ratio = lw_x / lw_y
+    bx0, by0, bx1, by1 = box
+    k = min((x1 - x0) / max(bx1 - bx0, 1e-9), (y1 - y0) / max(by1 - by0, 1e-9))
+    dx = x0 + ((x1 - x0) - (bx1 - bx0) * k) / 2.0
+    dy = y0 + ((y1 - y0) - (by1 - by0) * k) / 2.0
 
-    # Zone logo cible (coordonnees finales)
+    groups: dict[tuple, list] = defaultdict(list)
+    for pa in paths:
+        if len(pa["pts"]) > 2:
+            groups[tuple(pa.get("rgb", [0, 0, 0]))].append(pa["pts"])
+
+    for rgb, chemins in groups.items():
+        h = layout.add_hatch(dxfattribs={"layer": "CARTOUCHE_LOGO"})
+        h.rgb = rgb
+        h.dxf.hatch_style = 0
+        for pts in chemins:
+            h.paths.add_polyline_path(
+                [(dx + (px - bx0) * k, dy + (py - by0) * k) for px, py in pts],
+                is_closed=True,
+            )
+
+
+def _insert_logo_in_target(target_doc, insert_xy: tuple[float, float], scale: float) -> None:
+    """
+    Dessine le logo plein (voir draw_logo_filled) dans la zone logo du
+    cartouche insere a insert_xy avec le facteur `scale`, dans le
+    modelspace cible. Autonome : aucune image externe.
+    """
+    ix, iy = insert_xy
     lx0, lx1 = LOGO_AREA_X_MM
     ly0, ly1 = LOGO_AREA_Y_MM
-    box_w = (lx1 - lx0) * scale
-    box_h = (ly1 - ly0) * scale
-
-    # Respecter le ratio dans la zone (avec petite marge)
-    margin = 0.90
-    if box_w / box_h > ratio:
-        h = box_h * margin
-        w = h * ratio
-    else:
-        w = box_w * margin
-        h = w / ratio
-
-    sx = w / lw_x
-    sy = h / lw_y
-
-    ix, iy = insert_xy
-    # centrer le logo dans la zone
-    cx = ix + (lx0 + lx1) / 2.0 * scale
-    cy = iy + (ly0 + ly1) / 2.0 * scale
-    base_x = cx - w / 2.0
-    base_y = cy - h / 2.0
-
-    msp = target_doc.modelspace()
-
-    def _aci(rgb):
-        r, g, b = rgb
-        if r > 120 and g < 100 and b < 100:
-            return 1   # rouge
-        return 7       # noir
-
-    for pa in paths:
-        pts = [
-            (base_x + (px - ox) * sx, base_y + (py - oy) * sy)
-            for (px, py) in pa["pts"]
-        ]
-        if len(pts) >= 2:
-            msp.add_lwpolyline(
-                pts,
-                dxfattribs={"color": _aci(pa.get("rgb", [0, 0, 0])), "layer": "CARTOUCHE_LOGO"},
-            )
+    draw_logo_filled(
+        target_doc.modelspace(),
+        ix + lx0 * scale, iy + ly0 * scale,
+        ix + lx1 * scale, iy + ly1 * scale,
+    )
 
 
 def insert_cartouche(
@@ -271,7 +318,9 @@ def insert_cartouche(
 
         # Créer (une seule fois) un block contenant le cartouche
         if block_name not in target_doc.blocks:
-            blk = target_doc.blocks.new(block_name)
+            blk = target_doc.blocks.new(
+                block_name, base_point=template_origin(src.modelspace())
+            )
             importer = Importer(src, target_doc)
             importer.import_modelspace(target_layout=blk)
             importer.finalize()

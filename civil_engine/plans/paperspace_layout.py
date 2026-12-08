@@ -13,7 +13,6 @@ Le modelspace n'est pas modifie : la planche reference son contenu via la
 fenetre. Approche additive, sans regression sur le dessin en espace objet.
 """
 
-import json
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -42,47 +41,10 @@ def _ensure_sheet_layers(doc: Any) -> None:
 
 
 def _insert_logo_paperspace(psp: Any, doc: Any) -> None:
-    """Trace le logo vectoriel dans la zone logo du cartouche, en paperspace (mm)."""
-    if not C.LOGO_VECTORS.exists():
-        return
-    data = json.loads(C.LOGO_VECTORS.read_text())
-    paths = data.get("paths", [])
-    box = data.get("bbox")
-    if not paths or not box:
-        return
-
-    ox, oy, x1, y1 = box
-    lw_x = max(x1 - ox, 1e-6)
-    lw_y = max(y1 - oy, 1e-6)
-    ratio = lw_x / lw_y
-
+    """Logo plein dans la zone logo du cartouche, en paperspace (mm)."""
     lx0, lx1 = C.LOGO_AREA_X_MM
     ly0, ly1 = C.LOGO_AREA_Y_MM
-    box_w, box_h = (lx1 - lx0), (ly1 - ly0)
-
-    margin = 0.90
-    if box_w / box_h > ratio:
-        h = box_h * margin
-        w = h * ratio
-    else:
-        w = box_w * margin
-        h = w / ratio
-    sx, sy = w / lw_x, h / lw_y
-
-    cx = (lx0 + lx1) / 2.0
-    cy = (ly0 + ly1) / 2.0
-    base_x = cx - w / 2.0
-    base_y = cy - h / 2.0
-
-    def _aci(rgb):
-        r, g, b = rgb
-        return 1 if (r > 120 and g < 100 and b < 100) else 7
-
-    for pa in paths:
-        pts = [(base_x + (px - ox) * sx, base_y + (py - oy) * sy) for (px, py) in pa["pts"]]
-        if len(pts) >= 2:
-            psp.add_lwpolyline(pts, dxfattribs={"color": _aci(pa.get("rgb", [0, 0, 0])),
-                                                "layer": "CARTOUCHE_LOGO"})
+    C.draw_logo_filled(psp, lx0, ly0, lx1, ly1)
 
 
 def setup_a3_plan_sheet(
@@ -124,7 +86,8 @@ def setup_a3_plan_sheet(
             filled = C._prepare_filled_template(values, Path(td))
             src = ezdxf.readfile(str(filled))
             if block_name not in doc.blocks:
-                blk = doc.blocks.new(block_name)
+                blk = doc.blocks.new(block_name,
+                                     base_point=C.template_origin(src.modelspace()))
                 importer = Importer(src, doc)
                 importer.import_modelspace(target_layout=blk)
                 importer.finalize()

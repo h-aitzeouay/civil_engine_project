@@ -40,6 +40,15 @@
 - Les anciennes semelles ne doivent pas être affichées.
 - Les périmètres de poinçonnement doivent être discrets et ne pas ressembler à des semelles.
 
+### Cartouche A3
+- Les noms "Dessiné par" / "Vérifié par" sont placés selon la LIGNE du cartouche (ordonnée du libellé), jamais selon le nom repère du gabarit : drawn_by à côté de "Dessiné par", checked_by à côté de "Vérifié par".
+- Dans le gabarit Cartouche_A3.dxf, S.BELQLIB est sur la ligne "Dessiné par" et H.AIT ZEOUAY sur "Vérifié par" (le mappage par nom les avait inversés).
+- Les noms ne doivent pas revenir à la ligne : largeur de référence du MTEXT annulée, case nom ≈ 22 mm.
+- Le logo reste dans la zone x 9–66 mm, y 9–41 mm de la case gauche : il ne doit jamais toucher l'adresse ni les téléphones du bureau (qui commencent vers x 78 mm).
+- Le logo est dessiné plein : un HATCH par couleur RGB, hatch_style = 0, pour que les contre-formes des lettres restent des trous. Pas de logo en simples contours.
+- Le bloc cartouche a pour point de base le coin bas-gauche du cadre A3 du gabarit (le gabarit n'est pas dessiné à l'origine) : les zones en mm (dessin, logo) sont relatives à ce coin.
+- Contrôle : rendu PNG du cartouche rempli (ezdxf drawing + matplotlib, fond blanc, ColorPolicy.COLOR) avant de livrer une modification du cartouche.
+
 ### Prochaine étape
 - Générer les attentes poteaux.
 - Générer des coupes types SI / SE / SC / RL.
@@ -365,3 +374,9 @@
   - métré principal ;
   - liste des livrables ;
   - réserves d'ingénierie.
+
+## Correctif cartouche A3
+- Noms "Dessiné par" / "Vérifié par" placés par ligne (ils étaient inversés).
+- Noms sans retour à la ligne dans leur case.
+- Logo plein (HATCH par couleur, hatch_style 0) limité à x 9–66 mm, y 9–41 mm : il ne chevauche plus l'adresse.
+- Bloc cartouche recalé sur le coin bas-gauche du gabarit (planche A3 et repli en espace objet).
