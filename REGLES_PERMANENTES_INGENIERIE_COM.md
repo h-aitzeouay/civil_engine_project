@@ -49,6 +49,18 @@
 - Le bloc cartouche a pour point de base le coin bas-gauche du cadre A3 du gabarit (le gabarit n'est pas dessiné à l'origine) : les zones en mm (dessin, logo) sont relatives à ce coin.
 - Contrôle : rendu PNG du cartouche rempli (ezdxf drawing + matplotlib, fond blanc, ColorPolicy.COLOR) avant de livrer une modification du cartouche.
 
+### Écritures (tous les plans)
+- Aucune écriture ne déborde de son cadre : ni de sa case de cartouche, ni du bord d'une fenêtre de présentation, ni du cadre de la planche.
+- Aucune écriture n'en chevauche une autre, et aucune n'est traversée par un trait (lignes de construction, contours, cotes, cases).
+- Une étiquette déplacée pour se dégager garde sa ligne de renvoi vers son objet.
+- Contrôle automatique avant livraison : civil_engine.plans.text_qa.check_document (débordements, chevauchements, traits, textes < 1.5 mm sur papier). Un plan livré affiche 0 débordement, 0 chevauchement, 0 trait.
+- Les champs variables du cartouche s'ajustent à leur case (hauteur réduite, retour à la ligne pour nom de projet / titre).
+
+### Planches A3
+- Une planche par zone (plan, tableau et notes, détails, détails types) : jamais un tableau ou des notes coupés par le bord d'une fenêtre.
+- Échelle normalisée (1/50, 1/75, 1/100...) choisie pour que la zone tienne, écrite au cartouche ; 1/50 visé pour que les écritures restent lisibles (≥ 1.5 mm sur papier).
+- Détails types importés (gabarit details_standards.dxf) : sans échelle, cartouche « S.E. ».
+
 ### Prochaine étape
 - Générer les attentes poteaux.
 - Générer des coupes types SI / SE / SC / RL.
@@ -380,3 +392,9 @@
 - Noms sans retour à la ligne dans leur case.
 - Logo plein (HATCH par couleur, hatch_style 0) limité à x 9–66 mm, y 9–41 mm : il ne chevauche plus l'adresse.
 - Bloc cartouche recalé sur le coin bas-gauche du gabarit (planche A3 et repli en espace objet).
+
+## Correctif écritures et planches
+- Contrôle text_qa et placement automatique des étiquettes (label_placer) sur les plans d'exécution, de coffrage, de coupes et d'ancrages.
+- Planches multiples à échelle normalisée ; cartouche ajusté case par case ; fantômes du gabarit cartouche supprimés.
+- Restent signalés (gabarit client details_standards.dxf, non modifié) : quelques cotes du gabarit posées sur leurs traits.
+- Modèles devis / facture / attestations (civil_engine/reports/modeles_commerciaux.py) et plans types dans modeles_a_valider/, en attente de validation.

@@ -364,6 +364,9 @@ def generate_anchorage_details_dxf(
     strategy_report: dict[str, Any],
     anchorage_report: dict[str, Any],
     output_path: str | Path,
+    project_name: str = "",
+    project_number: str = "",
+    plan_date: str = "",
 ) -> str:
     output_path = Path(output_path)
 
@@ -413,7 +416,10 @@ def generate_anchorage_details_dxf(
             if region is not None:
                 sheets.append({"bbox": region, "title": title})
         setup_a3_sheets(doc, sheets,
-                        build_cartouche_values(plan_title="Ancrages et recouvrements"),
+                        build_cartouche_values(plan_title="Ancrages et recouvrements",
+                                               project_name=project_name,
+                                               project_number=project_number,
+                                               date_str=plan_date),
                         min_scale=50.0)
     except Exception:
         pass

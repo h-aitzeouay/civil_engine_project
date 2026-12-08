@@ -804,6 +804,9 @@ def generate_foundation_sections_dxf(
     stirrup_spacing_cm: float = 15.0,
     stirrup_secondary_spacing_cm: float = 20.0,
     critical_zone_m: float = 0.60,
+    project_name: str = "",
+    project_number: str = "",
+    plan_date: str = "",
 ) -> str:
     output_path = Path(output_path)
 
@@ -895,7 +898,10 @@ def generate_foundation_sections_dxf(
                 k += 1
                 sh["title"] += f" ({k}/{n_coupes})"
         setup_a3_sheets(doc, sheets,
-                        build_cartouche_values(plan_title="Coupes detaillees fondations"),
+                        build_cartouche_values(plan_title="Coupes detaillees fondations",
+                                               project_name=project_name,
+                                               project_number=project_number,
+                                               date_str=plan_date),
                         min_scale=50.0)
     except Exception:
         pass
