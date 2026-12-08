@@ -1,0 +1,209 @@
+{
+  "affaire": "PJ2611_0007",
+  "projet_dolibarr": {
+    "id": 26,
+    "ref": "PJ2611-0007",
+    "titre": "R+5 CASA",
+    "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+    "url": "https://dolibarr.example/projet/card.php?id=26"
+  },
+  "livrables": [
+    {
+      "code": "ING-PJ2611_0007-EXE-STR-NDC-001-A",
+      "titre": "Note de calcul des fondations",
+      "phase": "EXE",
+      "lot": "STR",
+      "type": "NDC",
+      "numero": 1,
+      "indice": "A",
+      "statut": "VISA",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "S.BELQLIB",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [
+        {
+          "nom": "PROTO-A-classique__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "3e47947279650ef151b3e1d6f0f452fdb3c5d1b9f35e2a631eb9f48394b9fcdd"
+        },
+        {
+          "nom": "PROTO-B-bandeau__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "0d43c6460774378327ac67d08c08b51000f9c188c936c76eccd007a1116f911a"
+        },
+        {
+          "nom": "PROTO-C-cartouche__ING-PJ2611_0007-EXE-STR-NDC-001-A.pdf",
+          "sha256": "7fbb168280c8c19a763655383d40bfba042907ec054914cc46b2efd05d7a09cc"
+        }
+      ],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "VISA"
+        }
+      ]
+    },
+    {
+      "code": "ING-PJ2611_0007-EXE-STR-PLN-001-A",
+      "titre": "Plan de fondations — ferraillage",
+      "phase": "EXE",
+      "lot": "STR",
+      "type": "PLN",
+      "numero": 1,
+      "indice": "A",
+      "statut": "VISA",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "VISA"
+        }
+      ]
+    },
+    {
+      "code": "ING-PJ2611_0007-EXE-STR-PLN-002-A",
+      "titre": "Plan de coffrage fondations",
+      "phase": "EXE",
+      "lot": "STR",
+      "type": "PLN",
+      "numero": 2,
+      "indice": "A",
+      "statut": "VISA",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "VISA"
+        }
+      ]
+    },
+    {
+      "code": "ING-PJ2611_0007-EXE-STR-MET-001-A",
+      "titre": "Avant-métré fondations",
+      "phase": "EXE",
+      "lot": "STR",
+      "type": "MET",
+      "numero": 1,
+      "indice": "A",
+      "statut": "VISA",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "VISA"
+        }
+      ]
+    },
+    {
+      "code": "ING-PJ2611_0007-SUI-STR-CR-001-A",
+      "titre": "Compte rendu de visite de chantier n°1",
+      "phase": "SUI",
+      "lot": "STR",
+      "type": "CR",
+      "numero": 1,
+      "indice": "A",
+      "statut": "TRAV",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [
+        {
+          "nom": "PROTO-CR__ING-PJ2611_0007-SUI-STR-CR-001-A.pdf",
+          "sha256": "7f0d82584b0723be2a64f9148a17c309c4f0f620ce9447cf06272b65de56e25d"
+        }
+      ],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "TRAV"
+        }
+      ]
+    },
+    {
+      "code": "ING-PJ2611_0007-EXE-GEN-BOR-001-A",
+      "titre": "Bordereau d'envoi — dossier fondations",
+      "phase": "EXE",
+      "lot": "GEN",
+      "type": "BOR",
+      "numero": 1,
+      "indice": "A",
+      "statut": "TRAV",
+      "date": "2026-12-08",
+      "auteur": "H.AIT ZEOUAY",
+      "verificateur": "",
+      "dolibarr": {
+        "id": 26,
+        "ref": "PJ2611-0007",
+        "titre": "R+5 CASA",
+        "tiers": "Maître d'ouvrage (tiers Dolibarr à rattacher)",
+        "url": "https://dolibarr.example/projet/card.php?id=26"
+      },
+      "fichiers": [
+        {
+          "nom": "PROTO-BOR__ING-PJ2611_0007-EXE-GEN-BOR-001-A.pdf",
+          "sha256": "a8cd20ee30853bc9702cfb90309fc6392614d4b12c5f565a4c6b61d293133db8"
+        }
+      ],
+      "historique": [
+        {
+          "indice": "A",
+          "date": "2026-12-08",
+          "objet": "Première émission",
+          "statut": "TRAV"
+        }
+      ]
+    }
+  ]
+}

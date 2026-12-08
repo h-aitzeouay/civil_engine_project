@@ -24,3 +24,10 @@ _enc_check.txt
 *.log
 Thumbs.db
 desktop.ini
+
+# Essais de generation des prototypes de charte
+prototypes_charte/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log

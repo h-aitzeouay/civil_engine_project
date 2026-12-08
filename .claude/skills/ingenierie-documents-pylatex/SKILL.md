@@ -1,0 +1,46 @@
+---
+name: ingenierie-documents-pylatex
+description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIERIE.COM (notes de calcul, rapports, comptes rendus, PV, courriers, bordereaux d'envoi, métrés). À utiliser dès qu'on rédige, génère ou met en forme un document PDF au nom du bureau, ou qu'on modifie la charte documentaire.
+---
+
+# Documents INGENIERIE.COM en PyLaTeX
+
+> Statut : **CANEVAS EN ATTENTE DE VALIDATION** : trois variantes de page de garde (A, B, C)
+> sont proposées ; une fois le choix fait, le fixer comme valeur par défaut dans `DocumentIngcom`.
+
+## Avant d'écrire
+
+1. Coder le livrable avec le skill **ingenierie-indexation-livrables** (projet Dolibarr → `Registre.nouveau`). Pas de document sans code.
+2. Construire `MetaDocument` depuis le livrable du registre (voir `meta_depuis()` dans `scripts/prototypes.py`).
+3. Générer avec `DocumentIngcom(meta, variante=..., fiche=...)`, puis `generer(dossier / code)`. Le fichier porte le nom du code.
+
+## Charte (`scripts/ingcom_latex.py`)
+
+- Couleurs relevées sur le logo : rouge `#CB1F35`, rouge vif `#ED1C24`, noir `#221F1F`, gris `#6C6E70`, fond `#F4F4F5`.
+- Police sans empattement (Helvetica), A4, marges 22/20 mm.
+- Logo : `assets/logo_ingenierie.pdf`, rendu depuis `civil_engine/plans/templates/logo_vectors.json`. À remplacer par le fichier vectoriel officiel dès qu'il est disponible.
+- En-tête : logo + type de document + affaire. Pied de page : code livrable, mention de confidentialité, page X/Y.
+- Page de garde : variante **A** classique, **B** bandeau noir/rouge, **C** cartouche (même logique que les plans). Coordonnées du bureau en pied de garde.
+- Fiche d'identification : `fiche="page"` (code, affaire, MO, phase/lot, Dolibarr, visas établi/vérifié/approuvé, suivi des indices) pour NDC, RAP, CPS, MET ; `fiche="compacte"` pour CR, PV, COU, BOR, FIC.
+- QR code vers la fiche projet Dolibarr ; métadonnées PDF : titre = code, mots-clés = réf. Dolibarr + indice.
+
+## API de contenu
+
+`section`, `sous_section`, `paragraphe`, `liste`, `tableau(entetes, lignes, legende, colonnes)` (les cellules OK / WARNING / NOT_OK sont colorées automatiquement), `encadre`, `reserve` (encadré rouge « Réserve d'ingénierie »), `latex` (équations brutes), `saut_page`.
+
+## Règles du bureau
+
+- Toute note issue des calculs automatiques (`civil_engine`) se termine par une **réserve d'ingénierie** : prédimensionnement à vérifier et viser par un ingénieur structure (cf. `REGLES_PERMANENTES_INGENIERIE_COM.md`).
+- Normes citées : BAEL 91 mod. 99 / EC2, RPS 2000 (2011) ; unités SI, virgule décimale, espace fine pour les milliers.
+- Texte saisi en Unicode ; les symboles ≈ ≤ ≥ ≠ φ Δ σ ρ γ → sont pris en charge. Les équations passent par `latex()`.
+- Compilation : `latexmk -pdf` (plusieurs passes pour le sommaire, LastPage et la page de garde TikZ). Paquets requis : TeX Live latex-extra, fonts-recommended, lang-french ; Python : `pylatex`.
+- Ne jamais diffuser un document au statut `TRAV` ; un indice diffusé ne se régénère pas, on révise.
+
+## Prototypes
+
+`python3 scripts/prototypes.py <dossier>` produit la note de calcul dans les trois variantes, un compte rendu de visite et un bordereau d'envoi alimenté par le registre (données d'exemple : projet Dolibarr PJ2611-0007 « R+5 CASA », valeurs fictives).
+
+## Reste à faire après validation
+
+- Remplacer `civil_engine/reports/*` (python-docx / reportlab) par cette charte pour les exports PDF.
+- Compléter `SOCIETE["mentions"]` (RC, IF, ICE) et confirmer l'adresse e-mail (`contact@ingenierie.co` dans le cartouche actuel).
