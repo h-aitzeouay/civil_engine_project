@@ -5,14 +5,14 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 
 # Documents INGENIERIE.COM en PyLaTeX
 
-> Statut : **CANEVAS EN ATTENTE DE VALIDATION** : trois variantes de page de garde (A, B, C)
-> sont proposées ; une fois le choix fait, le fixer comme valeur par défaut dans `DocumentIngcom`.
+> Statut : **VALIDÉ le 08/12/2026** — page de garde **variante A (classique)** pour tous les
+> documents ; fiche compacte validée pour les comptes rendus et les bordereaux d'envoi.
 
 ## Avant d'écrire
 
 1. Coder le livrable avec le skill **ingenierie-indexation-livrables** (projet Dolibarr → `Registre.nouveau`). Pas de document sans code.
 2. Construire `MetaDocument` depuis le livrable du registre (voir `meta_depuis()` dans `scripts/prototypes.py`).
-3. Générer avec `DocumentIngcom(meta, variante=..., fiche=...)`, puis `generer(dossier / code)`. Le fichier porte le nom du code.
+3. Générer avec `DocumentIngcom(meta, fiche=...)` (variante A par défaut), puis `generer(dossier / code)`. Le fichier porte le nom du code.
 
 ## Charte (`scripts/ingcom_latex.py`)
 
@@ -21,7 +21,7 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 - Logo : `assets/logo_ingenierie.pdf`, vectorisé depuis le logo officiel (`assets/logo_officiel_source.jpg`) par `scripts/vectoriser_logo.py`, qui produit aussi `logo_officiel.json` pour les cartouches DXF. Si le bureau fournit un jour un SVG ou un PDF vectoriel natif, le substituer.
 - Coordonnées : celles des cartouches officiels (Témara, `contact@ingenieriecom.com`).
 - En-tête : logo + type de document + affaire. Pied de page : code livrable, mention de confidentialité, page X/Y.
-- Page de garde : variante **A** classique, **B** bandeau noir/rouge, **C** cartouche (même logique que les plans). Coordonnées du bureau en pied de garde.
+- Page de garde : **variante A (classique)**, c'est la charte validée : logo centré, filets rouges, affaire, titre, puis en bas le code livrable, la phase, le lot, l'indice, la réf. Dolibarr et le QR. Coordonnées du bureau en pied de garde. Les variantes B (bandeau) et C (cartouche) restent dans le code mais ne s'utilisent pas sans demande explicite.
 - Fiche d'identification : `fiche="page"` (code, affaire, MO, phase/lot, Dolibarr, visas établi/vérifié/approuvé, suivi des indices) pour NDC, RAP, CPS, MET ; `fiche="compacte"` pour CR, PV, COU, BOR, FIC.
 - QR code vers la fiche projet Dolibarr ; métadonnées PDF : titre = code, mots-clés = réf. Dolibarr + indice.
 

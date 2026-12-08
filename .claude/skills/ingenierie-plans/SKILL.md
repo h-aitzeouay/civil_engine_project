@@ -5,8 +5,10 @@ description: Règles de mise en page, de dessin et d'indexation des plans DXF d'
 
 # Plans INGENIERIE.COM
 
-> Statut : **CANEVAS EN ATTENTE DE VALIDATION** : prototypes H (cartouche horizontal +
-> bloc d'indexation) et V (cartouche vertical, QR dans le cadre Notes).
+> Statut : **VALIDÉ le 08/12/2026** — les deux cartouches sont en service :
+> **H** (bandeau horizontal + bloc d'indexation avec QR Dolibarr) et
+> **V** (colonne verticale, QR dans le cadre Notes). Le choix entre H et V se fait par planche ;
+> à défaut d'indication, demander à l'ingénieur.
 
 ## Sources qui font foi
 
