@@ -375,3 +375,8 @@
 - Documents (skill `ingenierie-documents-pylatex`, PyLaTeX) : page de garde variante A (classique)
   pour tous les documents ; fiche d'identification compacte pour les comptes rendus et les bordereaux d'envoi.
 - Coordonnées du bureau : Lots n°11 Al Wifaq, Étage 1, Bureau 2, Témara — contact@ingenieriecom.com.
+- Codification des livrables validée : ING-<affaire Dolibarr>-<phase>-<lot>-<type>-<nnn>-<indice>,
+  séparateur tiret partout (exemple ING-PJ2611-0007-EXE-STR-NDC-001-A) ; le nom de fichier est le code.
+- Plans : le choix du cartouche H ou V revient à l'utilisateur ; à défaut, tous les plans sont en H.
+- Coordonnées et mentions légales : celles du papier à en-tête officiel (Capital 100 000 MAD, RC 141461,
+  TP 26902222, IF 60228089, CNSS 5311801, ICE 003438236000023).

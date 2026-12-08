@@ -4,14 +4,14 @@ Charte documentaire INGENIERIE.COM en PyLaTeX.
 Usage minimal :
 
     from ingcom_latex import DocumentIngcom, MetaDocument
-    meta = MetaDocument(code="ING-PJ2611_0007-EXE-STR-NDC-001-A", titre="Note de calcul",
+    meta = MetaDocument(code="ING-PJ2611-0007-EXE-STR-NDC-001-A", titre="Note de calcul",
                         ...)
     doc = DocumentIngcom(meta, variante="A")
     doc.section("Hypothèses")
     doc.paragraphe("...")
     doc.tableau(["Élément", "Valeur"], [["fck", "25 MPa"]])
     doc.reserve("Prédimensionnement à valider par un ingénieur structure.")
-    doc.generer("sortie/ING-PJ2611_0007-EXE-STR-NDC-001-A")   # -> .pdf
+    doc.generer("sortie/ING-PJ2611-0007-EXE-STR-NDC-001-A")   # -> .pdf
 
 Variantes de page de garde : "A" classique, "B" bandeau, "C" cartouche (style plan).
 Toutes les variantes partagent : fiche d'identification, tableau des indices,
@@ -40,13 +40,17 @@ COULEURS = {
 }
 
 SOCIETE = {
+    # D'apres le papier a en-tete officiel (Papier_Entete_INGENIERIE_COM.pdf)
     "nom": "INGENIERIE.COM",
-    "activite": "Bureau d'études techniques — Structure, VRD, Fluides, Suivi de travaux",
-    # Repris des cartouches officiels du bureau (CARTOUCHE_ING.COM A3 / A0)
-    "adresse": "Lots n°11 Al Wifaq, Étage 1, Bureau 2 — Témara, Maroc",
-    "telephones": "+212 5 37 41 02 20 — +212 6 61 83 00 32",
+    "forme": "SARL AU",
+    "nom_ar": "هندسة.كوم",
+    "activites": ["Ingénierie", "Études", "Conseils", "Expertises", "Pilotage"],
+    "adresse": "N° 11 Lots Al Wifaq, Étg 1, Bur 2, 12003 Témara",
+    "telephones": "+212 5 37 410 220 / +212 6 662 604 154 / +212 6 66 685 879",
+    "fax": "+212 5 30 570 414",
     "contact": "contact@ingenieriecom.com",
-    "mentions": "RC — IF — ICE — à compléter",
+    "web": "www.ingenieriecom.com",
+    "mentions": "Capital 100 000 MAD · RC 141461 · TP 26902222 · IF 60228089 · CNSS 5311801 · ICE 003438236000023",
 }
 
 
@@ -150,8 +154,7 @@ class DocumentIngcom:
 \fancyfoot[L]{{\begin{{tabular}}[b]{{@{{}}l@{{}}}}\footnotesize\codedoc{{{_e(m.code)}}}\\
 \scriptsize\textcolor{{inggris}}{{{_e(m.confidentialite)} -- propriété d'INGENIERIE.COM}}\end{{tabular}}}}
 \fancyfoot[R]{{\footnotesize\color{{inggris}}Page \thepage/\pageref{{LastPage}}}}
-\fancypagestyle{{garde}}{{\fancyhf{{}}\renewcommand{{\headrulewidth}}{{0pt}}
-\fancyfoot[C]{{\scriptsize\color{{inggris}}{_e(SOCIETE["nom"])} -- {_e(SOCIETE["adresse"])}\\ {_e(SOCIETE["telephones"])} -- {_e(SOCIETE["contact"])}}}}}
+\fancypagestyle{{garde}}{{\fancyhf{{}}\renewcommand{{\headrulewidth}}{{0pt}}}}
 \renewcommand{{\headrule}}{{\color{{ingrouge}}\hrule height 0.6pt}}
 \renewcommand{{\headrulewidth}}{{0.6pt}}
 """))
@@ -163,10 +166,27 @@ class DocumentIngcom:
             return ""
         return rf"\resizebox{{{taille}}}{{!}}{{\usebox{{\ingqr}}}}"
 
+    def _pied_entete(self) -> str:
+        """Pied de la page de garde, au modele du papier a en-tete : filet rouge, raison sociale,
+        coordonnees et mentions legales."""
+        S = SOCIETE
+        return (r"\begin{tikzpicture}[remember picture,overlay]"
+                r"\draw[ingrouge,line width=0.6pt] ([xshift=22mm,yshift=27mm]current page.south west)"
+                r" -- ([xshift=-20mm,yshift=27mm]current page.south east);"
+                r"\node[anchor=north west,inner sep=0,text width=170mm,align=left,font=\fontsize{6.5}{8.5}\selectfont]"
+                r" at ([xshift=22mm,yshift=25mm]current page.south west) {"
+                rf"{{\color{{ingrouge}}\bfseries\fontsize{{8}}{{10}}\selectfont {_e(S['nom'])}}}"
+                rf"~{{\color{{inggris}}\bfseries {_e(S['forme'])}}}\\[1.5mm]"
+                rf"\color{{inggris}}{_e(S['adresse'])} · Tél {_e(S['telephones'])}\\"
+                rf"Fax {_e(S['fax'])} · Email {_e(S['contact'])} · Web {_e(S['web'])}\\"
+                rf"{_e(S['mentions'])}}};"
+                r"\end{tikzpicture}")
+
     def _page_de_garde(self) -> None:
         m, logo = self.meta, str(LOGO).replace("\\", "/")
         d = self.doc
         d.append(NoEscape(r"\thispagestyle{garde}"))
+        d.append(NoEscape(self._pied_entete()))
         if m.dolibarr_url:
             # QR compose une seule fois (tabularx recompose ses cellules ; ':' actif en francais)
             d.append(NoEscape(r"{\shorthandoff{:;!?}\global\sbox{\ingqr}{\qrcode[height=20mm,nolink]{"
@@ -191,6 +211,7 @@ Indice \textbf{{{_e(m.indice)}}} -- {_e(m.date)} -- {_e(m.statut)}\\
 {ref_dol}
 \end{{tabular}} & {self._qr()}
 \end{{tabularx}}
+\vspace{{10mm}}
 \clearpage"""))
         elif self.variante == "B":
             d.append(NoEscape(rf"""
@@ -216,6 +237,7 @@ Projet Dolibarr & {_e(m.dolibarr_ref)}\\
 \end{{tabularx}}
 \vfill
 \hfill {self._qr("20mm")}
+\vspace{{10mm}}
 \clearpage"""))
         else:  # C : cartouche style plan
             d.append(NoEscape(rf"""
@@ -244,6 +266,7 @@ Projet Dolibarr & {_e(m.dolibarr_ref)}\\
 \multicolumn{{3}}{{|l|}}{{\footnotesize Réf. Dolibarr : {_e(m.dolibarr_ref)} \quad Statut : {_e(m.statut)}}} &
 \multicolumn{{1}}{{c|}}{{\rule{{0pt}}{{17mm}}{self._qr("15mm")}}}\\ \hline
 \end{{tabular}}
+\vspace{{10mm}}
 \clearpage"""))
             d.packages.append(Package("multirow"))
 
