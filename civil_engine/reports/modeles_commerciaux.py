@@ -330,7 +330,7 @@ def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float,
     """Tableau des prestations ; retourne (HT, TVA, TTC).
 
     entete_blanc : bande d'en-tete sur fond blanc (texte noir, filet dessus
-    et dessous) au lieu de la bande noire - choix retenu pour le devis.
+    et dessous) au lieu de la bande noire - choix retenu pour le devis et la facture.
     """
     c = pg.c
     cols = [("N°", 9 * mm, "c"), ("Désignation", 84 * mm, "l"), ("Unité", 14 * mm, "c"),
@@ -506,7 +506,7 @@ def facture_pdf(d: dict[str, Any], path: Path) -> Path:
         ("Réf. devis / BC", d["ref_devis"])], d["client"])
     pg.texte("Objet : " + d["objet"], size=9.5, font="Helvetica-Bold")
     pg.espace(3)
-    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20),
+    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20), entete_blanc=True,
                                    qr_info=("Facture", d["ref"], d["date"], d["client"]["nom"]))
     _arrete(pg, "Arrêtée la présente facture à la somme de :", ttc)
     # reglement
