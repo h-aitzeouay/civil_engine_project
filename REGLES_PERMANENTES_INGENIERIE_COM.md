@@ -365,3 +365,18 @@
   - métré principal ;
   - liste des livrables ;
   - réserves d'ingénierie.
+
+## Charte des livrables — validée le 08/12/2026
+- Plans : les deux cartouches officiels sont en service (skill `ingenierie-plans`) :
+  - H : bandeau horizontal en bas + bloc d'indexation avec QR Dolibarr ;
+  - V : colonne verticale à droite, QR Dolibarr dans le cadre Notes, code livrable en « Dessin N° ».
+- Le logo officiel est posé en aplat plein vectoriel ; il ne doit jamais recouvrir l'adresse du bureau.
+- Aucun texte du cartouche ne doit déborder de sa case (retour à la ligne, puis réduction de hauteur).
+- Documents (skill `ingenierie-documents-pylatex`, PyLaTeX) : page de garde variante A (classique)
+  pour tous les documents ; fiche d'identification compacte pour les comptes rendus et les bordereaux d'envoi.
+- Coordonnées du bureau : Lots n°11 Al Wifaq, Étage 1, Bureau 2, Témara — contact@ingenieriecom.com.
+- Codification des livrables validée : ING-<affaire Dolibarr>-<phase>-<lot>-<type>-<nnn>-<indice>,
+  séparateur tiret partout (exemple ING-PJ2611-0007-EXE-STR-NDC-001-A) ; le nom de fichier est le code.
+- Plans : le choix du cartouche H ou V revient à l'utilisateur ; à défaut, tous les plans sont en H.
+- Coordonnées et mentions légales : celles du papier à en-tête officiel (Capital 100 000 MAD, RC 141461,
+  TP 26902222, IF 60228089, CNSS 5311801, ICE 003438236000023).
