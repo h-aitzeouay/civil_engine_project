@@ -65,6 +65,8 @@ SOCIETE: dict[str, str] = {
     "banque": "Attijariwafa bank (AWB)",
     "rib": "007 780 0002279000003198 26",
     "qualite_signataire": "Gérant",
+    "gerant": "M. Hamada AIT ZEOUAY",
+    "capital": 100000,
 }
 
 PAGE_W, PAGE_H = A4
@@ -72,9 +74,9 @@ MARGE = 18 * mm
 
 
 # ---------------------------------------------------------------- utilitaires
-def montant(v: float) -> str:
+def montant(v: float, decimales: int = 2) -> str:
     """415250.0 -> '415 250,00'"""
-    s = f"{abs(v):,.2f}".replace(",", " ").replace(".", ",")
+    s = f"{abs(v):,.{decimales}f}".replace(",", " ").replace(".", ",")
     return ("-" if v < 0 else "") + s
 
 
@@ -210,7 +212,8 @@ class Page:
         c.rect(x_barre, y0, 2 * mm, h_barre * 0.30, stroke=0, fill=1)
         S = SOCIETE
         lignes = [
-            [("b", f"{S['raison_sociale']} "), ("", S["forme"])],
+            [("b", f"{S['raison_sociale']} "),
+             ("", f"{S['forme']} au capital de {montant(S['capital'], 0)} DH")],
             [("", f"{S['adresse']}, {S['code_postal']} {S['ville']} {S['pays']}".upper())],
             [("b", "RIB : "), ("", f"AWB - {S['raison_sociale']} : {S['rib']}")],
             [("b", "RC : "), ("", f"{S['rc']} - "), ("b", "IF : "), ("", f"{S['if']} - "),
@@ -493,7 +496,7 @@ def devis_pdf(d: dict[str, Any], path: Path) -> Path:
                                    qr_info=("Devis", d["ref"], d["date"], d["client"]["nom"]))
     _arrete(pg, "Arrêté le présent devis à la somme de :", ttc)
     _conditions(pg, "Conditions", d["conditions"])
-    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} — cachet et signature",
+    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} : {SOCIETE['gerant']}\nCachet et signature",
            "Bon pour accord — le client\nDate, cachet et signature\n« Lu et approuvé »")
     pg.save()
     return path
@@ -529,7 +532,7 @@ def facture_pdf(d: dict[str, Any], path: Path) -> Path:
         c.drawString(MARGE + 4 * mm, pg.y - (10.5 + 4.2 * k) * mm, l)
     pg.y -= h
     _conditions(pg, "Mentions", d["mentions"])
-    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nCachet et signature", "", hauteur_mm=26)
+    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} : {SOCIETE['gerant']}\nCachet et signature", "", hauteur_mm=26)
     pg.save()
     return path
 
@@ -554,11 +557,12 @@ def attestation_pdf(d: dict[str, Any], path: Path) -> Path:
     pg.espace(14)
 
     corps = (
-        f"Nous soussignés, société {SOCIETE['raison_sociale']} {SOCIETE['forme']}, dont le siège est "
+        f"Nous soussignés, société {SOCIETE['raison_sociale']} {SOCIETE['forme']} au capital de "
+        f"{montant(SOCIETE['capital'], 0)} DH, dont le siège est "
         f"situé {SOCIETE['adresse']}, {SOCIETE['code_postal']} {SOCIETE['ville']}, immatriculée au "
         f"registre du commerce sous le n° {SOCIETE['rc']}, identifiant fiscal {SOCIETE['if']}, "
         f"ICE {SOCIETE['ice']}, affiliée à la CNSS sous le n° {SOCIETE['cnss']}, "
-        f"représentée par son {SOCIETE['qualite_signataire']},"
+        f"représentée par son {SOCIETE['qualite_signataire']}, {SOCIETE['gerant']},"
     )
     pg.texte(corps, size=10.5, interligne=1.6)
     pg.espace(5)
@@ -609,7 +613,7 @@ def attestation_pdf(d: dict[str, Any], path: Path) -> Path:
     c.roundRect(x, pg.y - 34 * mm, w, 34 * mm, 2 * mm, stroke=1, fill=0)
     c.setFont("Helvetica-Bold", 8.5)
     c.setFillColor(GRIS)
-    c.drawString(x + 3 * mm, pg.y - 5 * mm, "La Direction")
+    c.drawString(x + 3 * mm, pg.y - 5 * mm, f"Le {SOCIETE['qualite_signataire']} — {SOCIETE['gerant']}")
     c.setFont("Helvetica", 8)
     c.drawString(x + 3 * mm, pg.y - 9 * mm, "Cachet et signature")
     pg.save()
