@@ -18,7 +18,8 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 
 - Couleurs relevées sur le logo : rouge `#CB1F35`, rouge vif `#ED1C24`, noir `#221F1F`, gris `#6C6E70`, fond `#F4F4F5`.
 - Police sans empattement (Helvetica), A4, marges 22/20 mm.
-- Logo : `assets/logo_ingenierie.pdf`, rendu depuis `civil_engine/plans/templates/logo_vectors.json`. À remplacer par le fichier vectoriel officiel dès qu'il est disponible.
+- Logo : `assets/logo_ingenierie.pdf`, vectorisé depuis le logo officiel (`assets/logo_officiel_source.jpg`) par `scripts/vectoriser_logo.py`, qui produit aussi `logo_officiel.json` pour les cartouches DXF. Si le bureau fournit un jour un SVG ou un PDF vectoriel natif, le substituer.
+- Coordonnées : celles des cartouches officiels (Témara, `contact@ingenieriecom.com`).
 - En-tête : logo + type de document + affaire. Pied de page : code livrable, mention de confidentialité, page X/Y.
 - Page de garde : variante **A** classique, **B** bandeau noir/rouge, **C** cartouche (même logique que les plans). Coordonnées du bureau en pied de garde.
 - Fiche d'identification : `fiche="page"` (code, affaire, MO, phase/lot, Dolibarr, visas établi/vérifié/approuvé, suivi des indices) pour NDC, RAP, CPS, MET ; `fiche="compacte"` pour CR, PV, COU, BOR, FIC.
@@ -43,4 +44,4 @@ description: Charte et gabarits PyLaTeX de tous les documents émis par INGENIER
 ## Reste à faire après validation
 
 - Remplacer `civil_engine/reports/*` (python-docx / reportlab) par cette charte pour les exports PDF.
-- Compléter `SOCIETE["mentions"]` (RC, IF, ICE) et confirmer l'adresse e-mail (`contact@ingenierie.co` dans le cartouche actuel).
+- Compléter `SOCIETE["mentions"]` (RC, IF, ICE).

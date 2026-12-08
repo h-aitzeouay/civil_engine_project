@@ -28,7 +28,7 @@ from pylatex import Command, Document, NoEscape, Package
 from pylatex.utils import escape_latex
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-LOGO = ASSETS / "logo_ingenierie.pdf"
+LOGO = ASSETS / "logo_ingenierie.pdf"   # logo officiel vectorise (scripts/vectoriser_logo.py)
 
 # Couleurs relevees sur le logo
 COULEURS = {
@@ -42,10 +42,10 @@ COULEURS = {
 SOCIETE = {
     "nom": "INGENIERIE.COM",
     "activite": "Bureau d'études techniques — Structure, VRD, Fluides, Suivi de travaux",
-    # Repris du cartouche A3 (civil_engine/plans/templates/Cartouche_A3.dxf)
+    # Repris des cartouches officiels du bureau (CARTOUCHE_ING.COM A3 / A0)
     "adresse": "Lots n°11 Al Wifaq, Étage 1, Bureau 2 — Témara, Maroc",
     "telephones": "+212 5 37 41 02 20 — +212 6 61 83 00 32",
-    "contact": "contact@ingenierie.co",   # tel que dans le cartouche : à confirmer
+    "contact": "contact@ingenieriecom.com",
     "mentions": "RC — IF — ICE — à compléter",
 }
 
@@ -201,7 +201,7 @@ Indice \textbf{{{_e(m.indice)}}} -- {_e(m.date)} -- {_e(m.statut)}\\
  {{\color{{white}}{{\small\MakeUppercase{{{_e(m.type_libelle)}}}}}\\[6mm]
  {{\fontsize{{28}}{{32}}\selectfont\bfseries {_e(m.titre)}}}\\[5mm]
  {{\Large\color{{ingfond}} {_e(m.sous_titre)}}}}};
-\node[anchor=south west,inner sep=0] at ([xshift=22mm,yshift=10mm]current page.south west)
+\node[anchor=south west,inner sep=0] at ([xshift=22mm,yshift=26mm]current page.south west)
  {{\includegraphics[height=22mm]{{{logo}}}}};
 \end{{tikzpicture}}
 \vspace*{{105mm}}
