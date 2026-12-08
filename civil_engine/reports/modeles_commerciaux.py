@@ -59,7 +59,7 @@ SOCIETE: dict[str, str] = {
     "web": "www.ingenieriecom.com",
     "rc": "141461",
     "if": "60228089",
-    "tp": "28302011",
+    "tp": "26902222",
     "ice": "003438236000023",
     "cnss": "5311801",
     "banque": "Attijariwafa bank (AWB)",

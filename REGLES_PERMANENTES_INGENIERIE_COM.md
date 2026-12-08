@@ -65,7 +65,7 @@
 - Source unique : l'en-tête officiel EN_TETE_INGENIERIE_2026 (logo, motif, pied de page à barre rouge/noire).
 - Téléphone mobile confirmé : +212 6 62 60 41 54 ; e-mail confirmé : contact@ingenieriecom.com.
 - Le cartouche A3 corrige automatiquement « Tel 2 » et « Email » du gabarit et les ajuste à leur case.
-- Devis, factures et attestations reprennent l'en-tête et le pied officiels (RC 141461, IF 60228089, TP 28302011, ICE 003438236000023, CNSS 5311801, RIB AWB).
+- Devis, factures et attestations reprennent l'en-tête et le pied officiels (RC 141461, IF 60228089, TP 26902222 — l'en-tête Word porte à tort 28302011, ICE 003438236000023, CNSS 5311801, RIB AWB).
 - Conditions de devis par défaut validées : 30 % à la commande, 50 % à la remise des plans d'exécution, 20 % à l'achèvement du gros œuvre ; délai 4 semaines.
 
 ### Prochaine étape
