@@ -47,6 +47,109 @@ def _insert_logo_paperspace(psp: Any, doc: Any) -> None:
     C.draw_logo_filled(psp, lx0, ly0, lx1, ly1)
 
 
+# Echelles normalisees proposees, de la plus grande a la plus petite.
+STD_SCALES = (20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0, 250.0, 500.0)
+WINDOW_PAD_MM = 4.0      # marge papier autour du contenu cadre
+
+
+def pick_scale(width_m: float, height_m: float, min_scale: float = 50.0) -> float:
+    """
+    Plus grande echelle normalisee (>= 1/min_scale) a laquelle un contenu de
+    width_m x height_m metres tient dans la zone de dessin A3 avec sa marge.
+    """
+    dx0, dx1 = C.DRAW_AREA_X_MM
+    dy0, dy1 = C.DRAW_AREA_Y_MM
+    aw, ah = (dx1 - dx0) - 2 * WINDOW_PAD_MM, (dy1 - dy0) - 2 * WINDOW_PAD_MM
+    for sc in STD_SCALES:
+        if sc < min_scale:
+            continue
+        if width_m * 1000.0 / sc <= aw and height_m * 1000.0 / sc <= ah:
+            return sc
+    # rien ne tient : echelle juste suffisante, arrondie a la dizaine
+    sc = max(width_m * 1000.0 / aw, height_m * 1000.0 / ah)
+    return float(int(sc / 10.0 + 0.999) * 10)
+
+
+def _sheet_frame_and_cartouche(doc: Any, psp: Any, values: dict[str, str],
+                               block_name: str) -> None:
+    """Cadre A3 + cartouche rempli (bloc) + logo, sur la presentation psp."""
+    psp.page_setup(size=(420, 297), margins=(0, 0, 0, 0), units="mm")
+    psp.add_lwpolyline([(0, 0), (420, 0), (420, 297), (0, 297)],
+                       close=True, dxfattribs={"layer": FRAME_LAYER})
+    psp.add_lwpolyline([(5, 5), (415, 5), (415, 292), (5, 292)],
+                       close=True, dxfattribs={"layer": FRAME_LAYER})
+    with tempfile.TemporaryDirectory() as td:
+        filled = C._prepare_filled_template(values, Path(td))
+        src = ezdxf.readfile(str(filled))
+        if block_name not in doc.blocks:
+            blk = doc.blocks.new(block_name,
+                                 base_point=C.template_origin(src.modelspace()))
+            importer = Importer(src, doc)
+            importer.import_modelspace(target_layout=blk)
+            importer.finalize()
+    psp.add_blockref(block_name, insert=(0, 0),
+                     dxfattribs={"xscale": 1.0, "yscale": 1.0, "rotation": 0})
+    try:
+        _insert_logo_paperspace(psp, doc)
+    except Exception:
+        pass
+
+
+def setup_a3_sheets(
+    doc: Any,
+    sheets: list[dict[str, Any]],
+    values: dict[str, str],
+    min_scale: float = 50.0,
+) -> list[dict[str, Any]]:
+    """
+    Une planche A3 par zone du modelspace, pour qu'aucune ecriture ne soit
+    coupee par le bord d'une fenetre.
+
+    sheets : [{"bbox": {xmin, ymin, xmax, ymax} en metres, "title": str,
+               "scale": denominateur impose (option),
+               "scale_label": texte d'echelle du cartouche (option, ex. "S.E.")}, ...]
+    Chaque planche : cadre + cartouche (titre, echelle et n° S.<i>-... propres)
+    + fenetre taillee sur la zone (marge WINDOW_PAD_MM), a la plus grande
+    echelle normalisee qui tient. La 1re planche est Layout1, les suivantes
+    Layout2, Layout3...
+    Retourne [{"layout", "scale", "title"}] ; [] en cas d'echec.
+    """
+    out: list[dict[str, Any]] = []
+    try:
+        _ensure_sheet_layers(doc)
+        dx0, dx1 = C.DRAW_AREA_X_MM
+        dy0, dy1 = C.DRAW_AREA_Y_MM
+        acx, acy = (dx0 + dx1) / 2.0, (dy0 + dy1) / 2.0
+        for i, sh in enumerate(sheets, start=1):
+            bb = sh["bbox"]
+            w_m = float(bb["xmax"]) - float(bb["xmin"])
+            h_m = float(bb["ymax"]) - float(bb["ymin"])
+            sc = float(sh.get("scale") or pick_scale(w_m, h_m, min_scale))
+            name = f"Layout{i}"
+            psp = doc.layouts.get(name) if name in doc.layouts else doc.layouts.new(name)
+            v = dict(values)
+            v["scale"] = sh.get("scale_label") or f"1/{int(sc)}"
+            v["sheet_index"] = str(i)
+            if sh.get("title"):
+                v["plan_title"] = sh["title"]
+            _sheet_frame_and_cartouche(doc, psp, v, f"CARTOUCHE_A3_PSP_{i}")
+            k = 1000.0 / sc       # mm papier par metre
+            vw = min(w_m * k + 2 * WINDOW_PAD_MM, dx1 - dx0)
+            vh = min(h_m * k + 2 * WINDOW_PAD_MM, dy1 - dy0)
+            psp.add_viewport(
+                center=(acx, acy),
+                size=(vw, vh),
+                view_center_point=((float(bb["xmin"]) + float(bb["xmax"])) / 2.0,
+                                   (float(bb["ymin"]) + float(bb["ymax"])) / 2.0),
+                view_height=vh / k,
+                dxfattribs={"layer": VIEWPORT_LAYER},
+            )
+            out.append({"layout": name, "scale": sc, "title": v.get("plan_title", "")})
+        return out
+    except Exception:
+        return []
+
+
 def setup_a3_plan_sheet(
     doc: Any,
     foundation_bbox: dict[str, float] | None,
@@ -67,36 +170,7 @@ def setup_a3_plan_sheet(
         _ensure_sheet_layers(doc)
 
         psp = doc.layouts.get(layout_name)
-        # Format A3 paysage, 1 unite papier = 1 mm, trace 1:1.
-        psp.page_setup(size=(420, 297), margins=(0, 0, 0, 0), units="mm")
-
-        # Cadre A3 + cadre interieur
-        psp.add_lwpolyline(
-            [(0, 0), (420, 0), (420, 297), (0, 297)],
-            close=True, dxfattribs={"layer": FRAME_LAYER},
-        )
-        psp.add_lwpolyline(
-            [(5, 5), (415, 5), (415, 292), (5, 292)],
-            close=True, dxfattribs={"layer": FRAME_LAYER},
-        )
-
-        # --- Cartouche au gabarit reel, insere en 1:1 (le gabarit fait A3) ---
-        block_name = "CARTOUCHE_A3_PSP"
-        with tempfile.TemporaryDirectory() as td:
-            filled = C._prepare_filled_template(values, Path(td))
-            src = ezdxf.readfile(str(filled))
-            if block_name not in doc.blocks:
-                blk = doc.blocks.new(block_name,
-                                     base_point=C.template_origin(src.modelspace()))
-                importer = Importer(src, doc)
-                importer.import_modelspace(target_layout=blk)
-                importer.finalize()
-        psp.add_blockref(block_name, insert=(0, 0),
-                         dxfattribs={"xscale": 1.0, "yscale": 1.0, "rotation": 0})
-        try:
-            _insert_logo_paperspace(psp, doc)
-        except Exception:
-            pass
+        _sheet_frame_and_cartouche(doc, psp, values, "CARTOUCHE_A3_PSP")
 
         # --- Fenetre (viewport) sur la zone de dessin du cartouche ---
         dx0, dx1 = C.DRAW_AREA_X_MM
@@ -141,20 +215,19 @@ def setup_a3_sheet_fit_modelspace(
 ) -> bool:
     """
     Variante pour les planches de details (coupes, ancrages) sans plan unique :
-    la fenetre cadre l'ensemble du contenu du modelspace, a l'echelle ajustee
-    pour tout faire tenir dans la zone de dessin A3.
+    une fenetre cadre tout le contenu du modelspace, a la plus grande echelle
+    normalisee qui tient dans la zone de dessin A3 (echelle ecrite au
+    cartouche). Rien n'est coupe par le bord de la fenetre.
     """
     msp = doc.modelspace()
     try:
-        ext = bbox.extents(msp, fast=True)
+        ext = bbox.extents(msp, fast=False)
     except Exception:
         ext = None
-
-    bb = None
-    if ext is not None and ext.has_data:
-        bb = {
-            "xmin": ext.extmin.x, "ymin": ext.extmin.y,
-            "xmax": ext.extmax.x, "ymax": ext.extmax.y,
-        }
-    return setup_a3_plan_sheet(doc, bb, values, scale_denominator=50.0,
-                               layout_name=layout_name)
+    if ext is None or not ext.has_data:
+        return setup_a3_plan_sheet(doc, None, values, scale_denominator=50.0,
+                                   layout_name=layout_name)
+    bb = {"xmin": ext.extmin.x, "ymin": ext.extmin.y,
+          "xmax": ext.extmax.x, "ymax": ext.extmax.y}
+    return bool(setup_a3_sheets(doc, [{"bbox": bb, "title": values.get("plan_title", "")}],
+                                values, min_scale=50.0))

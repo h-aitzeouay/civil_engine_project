@@ -93,6 +93,9 @@ def generate_coffrage_foundation_dxf(
     add_text(msp, "INGENIERIE.COM - geometrie beton + cotation (sans ferraillage)",
              0.0, ty - 0.42, 0.16, "TEXTES")
 
+    # titre : garde en espace objet, hors planche (le cartouche porte le titre)
+    title_handles = {e.dxf.handle for e in msp}
+
     draw_axes(msp, model)
     draw_emprise_and_columns(msp, model)
     draw_final_foundations_only(msp, strategy_report)
@@ -110,20 +113,38 @@ def generate_coffrage_foundation_dxf(
     except Exception:
         pass
 
+    # Etiquettes : ni sur une autre ecriture ni sur un trait (renvoi si deplacee)
+    try:
+        from civil_engine.plans.label_placer import declutter_labels
+        declutter_labels(msp, [e for e in msp if e.dxf.handle not in title_handles],
+                         fixed_layers={"AXES", "COTATIONS_AXES", "COTATIONS"})
+    except Exception:
+        pass
+    plan_handles = {e.dxf.handle for e in msp} - title_handles
+
     # Tableau coffrage a droite du plan
     _draw_coffrage_table(msp, strategy_report, xmax + 2.0, ty - 0.5)
+    table_handles = {e.dxf.handle for e in msp} - plan_handles - title_handles
 
-    # Planche A3 (paperspace) + cartouche
+    # Planches A3 (paperspace) : plan, puis tableau ; aucune ecriture coupee
+    # par le bord d'une fenetre, echelle normalisee ecrite au cartouche.
     try:
         from civil_engine.plans.cartouche import build_cartouche_values
-        from civil_engine.plans.paperspace_layout import setup_a3_plan_sheet
-        setup_a3_plan_sheet(
-            doc=doc, foundation_bbox=bbox,
-            values=build_cartouche_values(
+        from civil_engine.plans.paperspace_layout import setup_a3_sheets
+        from civil_engine.plans.execution_foundation_dxf import _entities_extents
+        sheets = []
+        for handles, title in ((plan_handles, "Plan de coffrage fondations"),
+                               (table_handles, "Tableau de coffrage fondations")):
+            region = _entities_extents([e for e in msp if e.dxf.handle in handles])
+            if region is not None:
+                sheets.append({"bbox": region, "title": title})
+        setup_a3_sheets(
+            doc, sheets,
+            build_cartouche_values(
                 project_name=project_name, project_number=project_number,
                 plan_title="Plan de coffrage fondations", date_str=plan_date,
                 scale_label=scale_label),
-            scale_denominator=50.0)
+            min_scale=50.0)
     except Exception:
         pass
 

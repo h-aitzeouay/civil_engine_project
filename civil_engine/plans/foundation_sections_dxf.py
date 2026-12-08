@@ -819,6 +819,9 @@ def generate_foundation_sections_dxf(
     elements = representative_elements_by_type(strategy_report)
 
     rows = []
+    # titre garde en espace objet, hors planche (le cartouche porte le titre)
+    title_handles = {e.dxf.handle for e in msp}
+    section_handles: list[set[str]] = []
 
     x0 = 0.0
     y0 = 11.0
@@ -841,25 +844,59 @@ def generate_foundation_sections_dxf(
         )
 
         rows.append(row)
+        section_handles.append({e.dxf.handle for e in msp}
+                               - title_handles - set().union(set(), *section_handles))
 
+    before_table = {e.dxf.handle for e in msp}
+    # Tableau a droite des coupes, sans recouvrir leur emprise (sinon la
+    # fenetre de la planche "tableau" montrerait des bouts de coupes).
+    table_x = 10.5
+    try:
+        from civil_engine.plans.execution_foundation_dxf import _entities_extents
+        sec = _entities_extents([e for e in msp if e.dxf.handle in set().union(set(), *section_handles)])
+        if sec is not None:
+            table_x = max(table_x, sec["xmax"] + 2.0)
+    except Exception:
+        pass
     draw_summary_table(
         msp=msp,
         rows=rows,
-        x=10.5,
+        x=table_x,
         y=14.8,
     )
+    table_handles = {e.dxf.handle for e in msp} - before_table
 
-    # Planche A3 en presentation (paperspace) cadree sur les coupes.
+    # Etiquettes : ni sur une autre ecriture ni sur un trait (renvoi si deplacee)
     try:
-        from civil_engine.plans.paperspace_layout import setup_a3_sheet_fit_modelspace
+        from civil_engine.plans.label_placer import declutter_labels
+        declutter_labels(msp, list(msp), fixed_layers={"AXES", "COTATIONS_AXES", "COTATIONS"})
+    except Exception:
+        pass
+
+    # Planches A3 : deux coupes par planche (5.20 m chacune : tient a 1/50),
+    # puis le tableau recapitulatif. Aucune ecriture coupee par une fenetre.
+    try:
+        from civil_engine.plans.paperspace_layout import setup_a3_sheets
         from civil_engine.plans.cartouche import build_cartouche_values
-        setup_a3_sheet_fit_modelspace(
-            doc=doc,
-            values=build_cartouche_values(
-                plan_title="Coupes detaillees fondations",
-                scale_label="VARIABLE",
-            ),
-        )
+        from civil_engine.plans.execution_foundation_dxf import _entities_extents
+        groups = [(section_handles[i] | (section_handles[i + 1] if i + 1 < len(section_handles) else set()),
+                   "Coupes detaillees fondations")
+                  for i in range(0, len(section_handles), 2)]
+        groups.append((table_handles, "Tableau recapitulatif des coupes"))
+        sheets = []
+        for handles, title in groups:
+            region = _entities_extents([e for e in msp if e.dxf.handle in handles])
+            if region is not None:
+                sheets.append({"bbox": region, "title": title})
+        n_coupes = sum(1 for sh in sheets if sh["title"].startswith("Coupes"))
+        k = 0
+        for sh in sheets:
+            if sh["title"].startswith("Coupes") and n_coupes > 1:
+                k += 1
+                sh["title"] += f" ({k}/{n_coupes})"
+        setup_a3_sheets(doc, sheets,
+                        build_cartouche_values(plan_title="Coupes detaillees fondations"),
+                        min_scale=50.0)
     except Exception:
         pass
 

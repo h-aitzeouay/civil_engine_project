@@ -381,11 +381,19 @@ def add_detail_dimension_vertical(
     y1: float,
     y2: float,
     label: str,
+    side: str = "right",
 ) -> None:
+    """Cote verticale ; side="left" place le texte a gauche (cote collee a un trait a droite)."""
     add_line(msp, x, y1, x, y2, "COTES_DETAILS")
     add_line(msp, x - 0.05, y1, x + 0.05, y1, "COTES_DETAILS")
     add_line(msp, x - 0.05, y2, x + 0.05, y2, "COTES_DETAILS")
-    add_text(msp, label, x + 0.08, (y1 + y2) / 2.0, 0.075, "COTES_DETAILS")
+    if side == "left":
+        from ezdxf.enums import TextEntityAlignment
+        msp.add_text(
+            label, dxfattribs={"height": 0.075, "layer": "COTES_DETAILS"},
+        ).set_placement((x - 0.08, (y1 + y2) / 2.0), align=TextEntityAlignment.BOTTOM_RIGHT)
+    else:
+        add_text(msp, label, x + 0.08, (y1 + y2) / 2.0, 0.075, "COTES_DETAILS")
 
 
 def draw_small_hook_135(
@@ -426,7 +434,7 @@ def draw_anchorage_detail_panel(
     y: float,
 ) -> None:
     w = 14.0
-    h = 5.0
+    h = 5.9   # bande basse reservee aux notes (sous les formes, dans le cadre)
     draw_panel(msp, "D1 - DETAILS ANCRAGES ET RECOUVREMENTS", x, y, w, h, "DETAILS_TITRES")
 
     # Sous-titres
@@ -436,7 +444,7 @@ def draw_anchorage_detail_panel(
 
     # Forme A
     ax = x + 1.20
-    ay = y + 1.05
+    ay = y + 1.95
     add_line(msp, ax, ay, ax, ay + 2.20, "DETAILS_ANCRAGE")
     add_line(msp, ax - 0.35, ay, ax + 0.35, ay, "DETAILS_ANCRAGE")
     add_detail_dimension_vertical(msp, ax + 0.45, ay, ay + 2.20, "Lbd = 40 phi")
@@ -444,17 +452,17 @@ def draw_anchorage_detail_panel(
 
     # Forme B
     bx = x + 5.70
-    by = y + 1.05
+    by = y + 1.95
     add_line(msp, bx, by + 0.30, bx, by + 2.25, "DETAILS_ANCRAGE")
     add_line(msp, bx, by + 0.30, bx + 1.20, by + 0.30, "DETAILS_ANCRAGE")
     draw_small_hook_135(msp, bx + 1.20, by + 0.30, "right", "DETAILS_ANCRAGE")
-    add_detail_dimension_vertical(msp, bx - 0.35, by + 0.30, by + 2.25, "Lbd = 40 phi")
+    add_detail_dimension_vertical(msp, bx - 0.35, by + 0.30, by + 2.25, "Lbd = 40 phi", side="left")
     add_detail_dimension_horizontal(msp, bx, bx + 1.20, by - 0.05, "retour")
     add_text(msp, "Crosse a utiliser si H insuffisant", bx - 0.55, by - 0.45, 0.085, "DETAILS_ANCRAGE")
 
     # Forme C
     cx = x + 10.60
-    cy = y + 0.95
+    cy = y + 1.85
     add_line(msp, cx, cy, cx, cy + 2.40, "DETAILS_ANCRAGE")
     add_line(msp, cx + 0.35, cy + 0.50, cx + 0.35, cy + 2.90, "RECOUVREMENTS")
     add_detail_dimension_vertical(msp, cx + 0.70, cy + 0.50, cy + 2.40, "L0 = 60 phi")
@@ -471,7 +479,7 @@ def draw_anchorage_detail_panel(
             "- Eviter les recouvrements dans les zones critiques.",
         ],
         x + 0.40,
-        y + 0.70,
+        y + 1.00,
         0.085,
         0.18,
         "NOTES_EXECUTION",
@@ -580,7 +588,7 @@ def draw_attentes_detail_panel(
 
     add_detail_dimension_vertical(msp, col_r + 0.40, foot_bottom, break_y - 0.10, "haut. attentes")
     add_detail_dimension_vertical(msp, col_r + 0.85, break_y - 0.70, top_y, "L0 = 60 phi")
-    add_detail_dimension_vertical(msp, col_l - 0.35, foot_top, crit_top, "zone critique lc")
+    add_detail_dimension_vertical(msp, col_l - 0.35, foot_top, crit_top, "zone critique lc", side="left")
     add_text(msp, "RPS 2000 (ed. 2011) :", sx - 0.62, base_y - 0.28, 0.070, "CADRES_POTEAUX")
     add_text(msp, "zone critique e<=min(8phi,0.25a,15cm),", sx - 0.62, base_y - 0.40, 0.066, "CADRES_POTEAUX")
     add_text(msp, "courante e<=min(12phi,0.5a,30cm)", sx - 0.62, base_y - 0.52, 0.066, "CADRES_POTEAUX")
@@ -1107,6 +1115,21 @@ def draw_perimeter_ties_on_plan(msp, tie_design, occupied=None,
         add_text(msp, f"{t['id']} {b:.2f}x{t['h_m']:.2f}", mx - 0.30, my + 0.04, 0.08, "TEXTES")
 
 
+def _entities_extents(entities: list[Any]) -> dict[str, float] | None:
+    """Emprise (m) d'un groupe d'entites du modelspace, textes mesures."""
+    from ezdxf import bbox as _ezbbox
+    if not entities:
+        return None
+    try:
+        ext = _ezbbox.extents(entities, fast=False)
+    except Exception:
+        return None
+    if not ext.has_data:
+        return None
+    return {"xmin": ext.extmin.x, "ymin": ext.extmin.y,
+            "xmax": ext.extmax.x, "ymax": ext.extmax.y}
+
+
 def generate_execution_foundation_dxf(
     model: dict[str, Any],
     strategy_report: dict[str, Any],
@@ -1145,6 +1168,10 @@ def generate_execution_foundation_dxf(
 
     add_text(msp, "PLAN FINAL D'EXECUTION FONDATIONS", 0.0, title_y, 0.32, "TEXTES")
     add_text(msp, "INGENIERIE.COM - configuration finale + ferraillage + attentes + details lisibles integres", 0.0, title_y - 0.42, 0.17, "TEXTES")
+
+    # Titre du dessin : garde en espace objet, mais hors planche (le cartouche
+    # porte deja le titre) pour que le plan tienne a 1/50 plus souvent.
+    title_handles = {e.dxf.handle for e in msp}
 
     occupied = build_initial_occupied_boxes(
         model=model,
@@ -1188,6 +1215,22 @@ def generate_execution_foundation_dxf(
     except Exception:
         strap_design = None  # le plan reste valide sans PR
 
+    # Etiquettes du plan : aucune ecriture sur une autre ni sur un trait ;
+    # une etiquette deplacee garde sa ligne de renvoi.
+    try:
+        from civil_engine.plans.label_placer import declutter_labels
+        declutter_labels(
+            msp,
+            [e for e in msp if e.dxf.handle not in title_handles],
+            fixed_layers={"AXES", "COTATIONS_AXES", "COTATIONS"},
+        )
+    except Exception:
+        pass  # le plan reste livrable ; le controle text_qa signalera le reste
+
+    # Planche 1 : plan ; le tableau et les notes ont leur planche
+    # (a 1/75 leurs ecritures de 0.08 m tomberaient a 1 mm sur papier).
+    plan_handles = {e.dxf.handle for e in msp} - title_handles
+
     # Zone tableau à droite
     tx, ty = table_position(model)
 
@@ -1203,8 +1246,14 @@ def generate_execution_foundation_dxf(
     draw_references(msp, tx, ty - 5.10)
     draw_general_notes(msp, tx, ty - 6.70)
 
-    # Détails intégrés sous le plan principal
-    details_y = ymin - 8.80
+    # Une planche A3 par zone (plan / details D1-D3 / details types D4) :
+    # on note les entites de chaque zone pour cadrer sa fenetre.
+    sheet_handles = [plan_handles,
+                     {e.dxf.handle for e in msp} - plan_handles - title_handles]
+
+    # Détails intégrés sous le plan principal (D1 fait 5.9 m de haut : on
+    # garde son bord haut a ymin - 3.8 pour laisser un vide sous le plan).
+    details_y = ymin - 9.70
     details_x = xmin
 
     draw_anchorage_detail_panel(
@@ -1218,6 +1267,9 @@ def generate_execution_foundation_dxf(
         details_x,
         details_y - 5.60,
     )
+
+    # D1 + D2 : une planche (11.5 m de haut, tient a 1/50)
+    sheet_handles.append({e.dxf.handle for e in msp} - set().union(*sheet_handles) - title_handles)
 
     # (Panneau D3 "Sections types de ferraillage" retire a la demande.)
 
@@ -1247,14 +1299,19 @@ def generate_execution_foundation_dxf(
     except Exception:
         pass
 
+    # D3 (coupes de poutres) sur sa propre planche
+    sheet_handles.append({e.dxf.handle for e in msp} - set().union(*sheet_handles) - title_handles)
+
     # Details types complementaires importes (poteau, semelle, coupes poutres,
-    # chainage, ferraillage escalier...) depuis le gabarit details_standards.dxf.
+    # chainage, ferraillage escalier...) depuis le gabarit details_standards.dxf,
+    # repartis en zones de la taille d'une planche A3 (une planche par zone).
+    d4_zones: list[dict[str, float]] = []
     try:
-        from civil_engine.plans.details_import import place_standard_details
-        place_standard_details(doc, x_left=details_x, y_top=details_y - 15.80,
-                               target_width=26.0)
+        from civil_engine.plans.details_import import place_standard_details_sheets
+        d4_zones = place_standard_details_sheets(doc, x_left=details_x,
+                                                 y_top=details_y - 15.80)
     except Exception:
-        pass
+        d4_zones = []
 
     cart_values = build_cartouche_values(
         project_name=project_name,
@@ -1269,13 +1326,23 @@ def generate_execution_foundation_dxf(
     # Le cartouche n'est plus duplique en modelspace (presentation propre).
     a3_ok = False
     try:
-        from civil_engine.plans.paperspace_layout import setup_a3_plan_sheet
-        a3_ok = setup_a3_plan_sheet(
-            doc=doc,
-            foundation_bbox=bbox,
-            values=cart_values,
-            scale_denominator=50.0,
-        )
+        from civil_engine.plans.paperspace_layout import setup_a3_sheets
+        sheet_titles = [
+            "Plan d'execution fondations",
+            "Tableau d'execution et notes generales",
+            "Details d'execution : ancrages et attentes",
+            "Details d'execution : coupes types des poutres",
+        ]
+        sheets = []
+        for handles, title in zip(sheet_handles, sheet_titles):
+            region = _entities_extents([e for e in msp if e.dxf.handle in handles])
+            if region is not None:
+                sheets.append({"bbox": region, "title": title})
+        for zi, zone in enumerate(d4_zones, start=1):
+            suffix = f" ({zi}/{len(d4_zones)})" if len(d4_zones) > 1 else ""
+            sheets.append({"bbox": zone, "title": "Details types D4" + suffix,
+                           "scale": 50.0, "scale_label": "S.E."})
+        a3_ok = bool(sheets) and bool(setup_a3_sheets(doc, sheets, cart_values, min_scale=50.0))
     except Exception:
         a3_ok = False
 

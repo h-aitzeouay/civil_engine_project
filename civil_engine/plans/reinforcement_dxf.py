@@ -773,7 +773,10 @@ def add_dimension_segment(
     if vertical:
         add_line(msp, x1 - tick, y1, x1 + tick, y1, layer)
         add_line(msp, x2 - tick, y2, x2 + tick, y2, layer)
-        add_text_rotated(msp, text, x1 - 0.35, (y1 + y2) / 2.0, 0.11, layer, 90.0)
+        # texte tourne a 90 deg : il s'etend vers -x depuis sa ligne de base ;
+        # colle a gauche de sa ligne de cote, sans toucher la cote totale
+        # placee 0.40 m plus loin.
+        add_text_rotated(msp, text, x1 - 0.06, (y1 + y2) / 2.0, 0.11, layer, 90.0)
     else:
         add_line(msp, x1, y1 - tick, x1, y1 + tick, layer)
         add_line(msp, x2, y2 - tick, x2, y2 + tick, layer)

@@ -76,6 +76,7 @@ def build_cartouche_values(
     scale_label: str = "1/50",
     drawn_by: str = "H.AIT ZEOUAY",
     checked_by: str = "S.BELQLIB",
+    project_subtitle: str = "",
 ) -> dict[str, str]:
     """
     Construit le dictionnaire de valeurs du cartouche.
@@ -90,6 +91,7 @@ def build_cartouche_values(
         "scale": scale_label,
         "drawn_by": drawn_by,
         "checked_by": checked_by,
+        "project_subtitle": project_subtitle,
     }
 
 
@@ -144,7 +146,7 @@ def _person_row_keys(msp) -> dict[str, str]:
 # On repère par CONTENU plutôt que par handle, pour survivre à une réédition du gabarit.
 _MATCHERS = [
     ("COMMUNE DE CHEFCHAOUEN", "project_name"),
-    ("Etude et suivi des travaux", "plan_subtitle_skip"),  # sous-titre projet : on le laisse
+    ("Etude et suivi des travaux", "plan_subtitle_skip"),  # sous-titre projet (project_subtitle)
     ("Plan de masse", "plan_title"),
     ("S.1-PCFC-25", "plan_number_skip"),   # numéro de plan : composé séparément
     ("PCFC-25", "project_number"),
@@ -157,21 +159,98 @@ _MATCHERS = [
 ]
 
 
+# Champs autorises a passer sur plusieurs lignes dans leur case ; les autres
+# restent sur une ligne et voient leur hauteur reduite pour tenir.
+_WRAP_KEYS = {"project_name", "project_subtitle", "plan_title"}
+MIN_TEXT_HEIGHT_MM = 1.2      # plancher de lisibilite
+CELL_PAD_MM = 1.0             # marge interieure a droite / en bas de la case
+
+
+def _template_segments(msp) -> tuple[list, list]:
+    """Traits verticaux et horizontaux du gabarit (cases du cartouche)."""
+    vert, horiz = [], []
+    for e in msp.query("LINE"):
+        s, t = e.dxf.start, e.dxf.end
+        if abs(s.x - t.x) < 0.01:
+            vert.append((s.x, min(s.y, t.y), max(s.y, t.y)))
+        elif abs(s.y - t.y) < 0.01:
+            horiz.append((s.y, min(s.x, t.x), max(s.x, t.x)))
+    return vert, horiz
+
+
+def _cell_room(e, vert, horiz, others) -> tuple[float, float] | None:
+    """
+    Place disponible (largeur, hauteur) pour un MTEXT cale en haut a gauche :
+    jusqu'au premier trait vertical a droite, et jusqu'au premier trait
+    horizontal ou au premier texte situe dessous.
+    """
+    if int(e.dxf.get("attachment_point", 1) or 1) != 1:
+        return None
+    x, y = e.dxf.insert.x, e.dxf.insert.y
+    rights = [vx for vx, y0, y1 in vert if vx > x + 0.5 and y0 <= y - 0.5 <= y1]
+    if not rights:
+        return None
+    right = min(rights)
+    bottoms = [hy for hy, x0, x1 in horiz if hy < y - 0.3 and x0 <= x + 0.5 <= x1]
+    bottoms += [oy for (ox0, ox1, oy) in others if oy < y - 0.3 and ox0 < right and ox1 > x]
+    if not bottoms:
+        return None
+    bottom = max(bottoms)
+    return (right - x - CELL_PAD_MM, y - bottom - CELL_PAD_MM / 2.0)
+
+
+def _fit_in_cell(e, room: tuple[float, float], wrap: bool) -> None:
+    """Reduit la hauteur (et fixe la largeur de reference) pour tenir dans la case."""
+    from civil_engine.plans.text_qa import _mtext_box
+
+    avail_w, avail_h = room
+    if avail_w <= 1 or avail_h <= 1:
+        return
+    e.dxf.width = avail_w if wrap else 0
+    h = float(e.dxf.char_height)
+    for _ in range(60):
+        box = _mtext_box(e)
+        if box is None:
+            return
+        if (box.x1 - box.x0) <= avail_w + 0.01 and (box.y1 - box.y0) <= avail_h + 0.01:
+            return
+        if h <= MIN_TEXT_HEIGHT_MM:
+            return
+        h = max(MIN_TEXT_HEIGHT_MM, round(h * 0.95, 3))
+        e.dxf.char_height = h
+
+
 def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
     """
     Charge le gabarit cartouche, remplace les textes variables selon `values`,
-    sauvegarde une copie temporaire et retourne son chemin.
+    ajuste chaque texte variable a sa case (aucune ecriture hors cadre ni sur
+    un trait), sauvegarde une copie temporaire et retourne son chemin.
     """
     doc = ezdxf.readfile(str(CARTOUCHE_TEMPLATE))
     msp = doc.modelspace()
 
+    # Fantomes du gabarit : copies de l'adresse reduites a 0.01 mm et un trait
+    # de 0.13 mm, poses dans la zone de dessin. Invisibles, mais ils salissent
+    # la planche et faussent le controle des chevauchements.
+    for e in list(msp.query("MTEXT")):
+        if float(e.dxf.get("char_height", 1) or 1) < 0.1:
+            msp.delete_entity(e)
+    oy = template_origin(msp)[1]
+    from ezdxf import bbox as _ezbbox
+    for e in list(msp.query("LINE LWPOLYLINE")):
+        ext = _ezbbox.extents([e], fast=True)
+        if (ext.has_data and ext.extmin.y - oy > DRAW_AREA_Y_MM[0] - 3.0
+                and max(ext.size.x, ext.size.y) < 1.0):
+            msp.delete_entity(e)
+
     project_number = values.get("project_number", "")
-    plan_number = ""
-    if project_number:
-        plan_number = f"S.1-{project_number}"
+    sheet = str(values.get("sheet_index", "") or "1")
+    plan_number = f"S.{sheet}-{project_number}" if project_number else ""
 
     person_keys = _person_row_keys(msp)
+    vert, horiz = _template_segments(msp)
 
+    filled: list[tuple[Any, str]] = []
     for e in msp:
         if e.dxftype() != "MTEXT":
             continue
@@ -180,25 +259,43 @@ def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
             if needle in clean:
                 key = person_keys.get(e.dxf.handle, key)
                 resolved_key = key
-                if key.endswith("_skip"):
-                    # numero de plan : recompose a partir du n projet
-                    if needle.startswith("S.1-") and plan_number:
+                if key == "plan_number_skip":
+                    if plan_number:
                         e.text = plan_number
-                        resolved_key = "plan_number"
-                    else:
-                        break
+                    resolved_key = "plan_number"
+                elif key == "plan_subtitle_skip":
+                    # Sous-titre du gabarit : il decrit le projet d'origine
+                    # (Chefchaouen). Remplace s'il est fourni, efface des
+                    # qu'un autre projet est nomme.
+                    resolved_key = "project_subtitle"
+                    sub = values.get("project_subtitle", "")
+                    if sub:
+                        e.text = _wrap_like(e.text, sub)
+                    elif values.get("project_name"):
+                        e.text = " "
                 else:
                     new_val = values.get(key, "")
                     if new_val:
                         e.text = _wrap_like(e.text, new_val)
-                    if key in ("drawn_by", "checked_by"):
-                        # largeur de reference du gabarit taillee pour le
-                        # nom d'origine : sans elle, pas de retour a la ligne
-                        e.dxf.width = 0
-
-                # Ajustement de la hauteur de police a la largeur de la case
-                _fit_text_to_case(e, resolved_key)
+                filled.append((e, resolved_key))
                 break
+
+    # Ajustement a la case, avec les hauts des autres textes comme butees
+    # (les textes du gabarit sont cales en haut : insert.y = haut du texte).
+    from civil_engine.plans.text_qa import _mtext_box
+    for e, key in filled:
+        others = []
+        for o in msp.query("MTEXT"):
+            if o is e or not _norm(o.text).strip():
+                continue
+            ob = _mtext_box(o)
+            if ob is not None:
+                others.append((ob.x0, ob.x1, ob.y1))
+        room = _cell_room(e, vert, horiz, others)
+        if room is not None:
+            _fit_in_cell(e, room, wrap=key in _WRAP_KEYS)
+        else:
+            _fit_text_to_case(e, key)
 
     # (Le logo est insere apres l'import, directement dans le doc cible,
     #  via _insert_logo_in_target dans insert_cartouche.)

@@ -526,7 +526,7 @@ def add_dimension_segment(
         add_text_rotated(
             msp,
             text,
-            x1 - 0.38,
+            x1 - 0.06,  # colle a sa cote, sans toucher la cote totale
             (y1 + y2) / 2.0,
             0.12,
             layer,

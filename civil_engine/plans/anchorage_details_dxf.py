@@ -385,22 +385,36 @@ def generate_anchorage_details_dxf(
     draw_base(msp, model, strategy_report)
     draw_plan_anchorage(msp, model, anchorage_report)
 
+    plan_handles = {e.dxf.handle for e in msp}
+
     tx, ty = table_position(model)
 
     draw_table(msp, anchorage_report, tx, ty)
     draw_shapes(msp, anchorage_report, tx, ty - 6.2)
+    table_handles = {e.dxf.handle for e in msp} - plan_handles
 
-    # Planche A3 en presentation (paperspace) cadree sur les details d'ancrage.
+    # Etiquettes : ni sur une autre ecriture ni sur un trait (renvoi si deplacee)
     try:
-        from civil_engine.plans.paperspace_layout import setup_a3_sheet_fit_modelspace
+        from civil_engine.plans.label_placer import declutter_labels
+        declutter_labels(msp, list(msp), fixed_layers={"AXES", "COTATIONS_AXES", "COTATIONS"})
+    except Exception:
+        pass
+
+    # Planches A3 : plan des ancrages, puis tableau + formes (sinon le tout
+    # ne tient qu'a 1/100 et les ecritures tombent sous 1 mm).
+    try:
+        from civil_engine.plans.paperspace_layout import setup_a3_sheets
         from civil_engine.plans.cartouche import build_cartouche_values
-        setup_a3_sheet_fit_modelspace(
-            doc=doc,
-            values=build_cartouche_values(
-                plan_title="Ancrages et recouvrements",
-                scale_label="VARIABLE",
-            ),
-        )
+        from civil_engine.plans.execution_foundation_dxf import _entities_extents
+        sheets = []
+        for handles, title in ((plan_handles, "Ancrages et recouvrements - plan"),
+                               (table_handles, "Ancrages et recouvrements - tableau et formes")):
+            region = _entities_extents([e for e in msp if e.dxf.handle in handles])
+            if region is not None:
+                sheets.append({"bbox": region, "title": title})
+        setup_a3_sheets(doc, sheets,
+                        build_cartouche_values(plan_title="Ancrages et recouvrements"),
+                        min_scale=50.0)
     except Exception:
         pass
 
