@@ -300,8 +300,13 @@ def _bloc_titre(pg: Page, titre: str, ref: str, infos: list[tuple[str, str]],
     pg.y = min(yy, top - bh) - 6 * mm
 
 
-def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float) -> tuple[float, float, float]:
-    """Tableau des prestations ; retourne (HT, TVA, TTC)."""
+def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float,
+                    entete_blanc: bool = False) -> tuple[float, float, float]:
+    """Tableau des prestations ; retourne (HT, TVA, TTC).
+
+    entete_blanc : bande d'en-tete sur fond blanc (texte noir, filet dessus
+    et dessous) au lieu de la bande noire - choix retenu pour le devis.
+    """
     c = pg.c
     cols = [("N°", 9 * mm, "c"), ("Désignation", 84 * mm, "l"), ("Unité", 14 * mm, "c"),
             ("Qté", 13 * mm, "r"), ("P.U. HT", 27 * mm, "r"), ("Montant HT", 27 * mm, "r")]
@@ -310,9 +315,16 @@ def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float) -> tuple
         xs.append(xs[-1] + w)
 
     def entete():
-        c.setFillColor(NOIR)
-        c.rect(MARGE, pg.y - 7 * mm, xs[-1] - MARGE, 7 * mm, stroke=0, fill=1)
-        c.setFillColor(white)
+        if entete_blanc:
+            c.setStrokeColor(NOIR)
+            c.setLineWidth(0.8)
+            c.line(MARGE, pg.y, xs[-1], pg.y)
+            c.line(MARGE, pg.y - 7 * mm, xs[-1], pg.y - 7 * mm)
+            c.setFillColor(NOIR)
+        else:
+            c.setFillColor(NOIR)
+            c.rect(MARGE, pg.y - 7 * mm, xs[-1] - MARGE, 7 * mm, stroke=0, fill=1)
+            c.setFillColor(white)
         c.setFont("Helvetica-Bold", 8.3)
         for (t, w, a), x in zip(cols, xs):
             if a == "c":
@@ -430,7 +442,7 @@ def devis_pdf(d: dict[str, Any], path: Path) -> Path:
         ("Interlocuteur", d["interlocuteur"])], d["client"])
     pg.texte("Objet : " + d["objet"], size=9.5, font="Helvetica-Bold")
     pg.espace(3)
-    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20))
+    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20), entete_blanc=True)
     _arrete(pg, "Arrêté le présent devis à la somme de :", ttc)
     _conditions(pg, "Conditions", d["conditions"])
     _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} — cachet et signature",
