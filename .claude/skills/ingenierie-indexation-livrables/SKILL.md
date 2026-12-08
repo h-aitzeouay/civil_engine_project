@@ -34,7 +34,7 @@ Détail et libellés : `references/codification.md`. Code de référence : `scri
 5. Statuts : `TRAV` → `VISA` → `DIFF` / `BPE` ; `ANN` pour un indice remplacé. Rien n'est `DIFF` sans visa du vérificateur.
 6. Remarque bagen n° 52 (« noms sans tiret ») : la codification validée le 08/12/2026 utilise le tiret ; c'est elle qui s'applique au code livrable et aux noms de fichiers des livrables.
 7. Le code apparaît **partout** : page de garde, pied de page et métadonnées PDF (skill `ingenierie-documents-pylatex`), cartouche et variables d'en-tête DXF `ING_CODE`, `ING_DOLIBARR_REF`, `ING_DOLIBARR_ID` (skill `ingenierie-plans`).
-8. Chaque livrable porte un **QR code vers la fiche projet Dolibarr** (`DOLIBARR_URL/projet/card.php?id=<id>`). Définir la variable d'environnement `DOLIBARR_URL`.
+8. Chaque livrable porte un **QR code vers la fiche projet Dolibarr** (`DOLIBARR_URL/projet/card.php?id=<id>`). Adresse du Dolibarr du bureau : `https://dolibarr.amraneze.com` (valeur par défaut ; la variable d'environnement `DOLIBARR_URL` la remplace si besoin).
 
 ## Lien avec Dolibarr
 

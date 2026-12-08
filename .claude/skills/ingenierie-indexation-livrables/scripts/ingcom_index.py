@@ -88,7 +88,7 @@ def normaliser_affaire(ref_dolibarr: str) -> str:
 
 
 def url_fiche_projet(projet_id: int) -> str:
-    base = os.environ.get("DOLIBARR_URL", "https://dolibarr.example").rstrip("/")
+    base = os.environ.get("DOLIBARR_URL", "https://dolibarr.amraneze.com").rstrip("/")
     return f"{base}/projet/card.php?id={projet_id}"
 
 
