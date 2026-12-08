@@ -1382,6 +1382,9 @@ async def anchorage_details_dxf(
     lbd_factor_phi: float = Form(50.0),
     lap_factor_phi: float = Form(60.0),
     hook_factor_phi: float = Form(15.0),
+    project_name: str = Form("INGENIERIE.COM - Projet fondations"),
+    project_number: str = Form(""),
+    plan_date: str = Form(""),
 ):
     """
     Genere un DXF des ancrages, recouvrements et formes d'attentes.
@@ -1421,6 +1424,9 @@ async def anchorage_details_dxf(
             strategy_report=strategy_report,
             anchorage_report=anchorage_report,
             output_path=output_path,
+            project_name=project_name,
+            project_number=project_number,
+            plan_date=plan_date,
         )
 
         return FileResponse(
@@ -1455,6 +1461,9 @@ async def foundation_sections_dxf(
     stirrup_spacing_cm: float = Form(15.0),
     stirrup_secondary_spacing_cm: float = Form(20.0),
     critical_zone_m: float = Form(0.60),
+    project_name: str = Form("INGENIERIE.COM - Projet fondations"),
+    project_number: str = Form(""),
+    plan_date: str = Form(""),
 ):
     """
     Genere un DXF de coupes detaillees SI / SE / SC / RL.
@@ -1509,6 +1518,9 @@ async def foundation_sections_dxf(
             stirrup_spacing_cm=stirrup_spacing_cm,
             stirrup_secondary_spacing_cm=stirrup_secondary_spacing_cm,
             critical_zone_m=critical_zone_m,
+            project_name=project_name,
+            project_number=project_number,
+            plan_date=plan_date,
         )
 
         return FileResponse(

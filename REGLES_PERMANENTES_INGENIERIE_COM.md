@@ -412,3 +412,8 @@
 ## Coordonnées et en-tête officiel
 - Modèles commerciaux alignés sur l'en-tête 2026 (images officielles dans civil_engine/reports/assets/).
 - Cartouche : mobile et e-mail corrigés, contrôle text_qa toujours à zéro sur les planches générées.
+
+## Dolibarr et en-tête corrigé
+- Skill skills/dolibarr-modeles-pdf-ingenieriecom (+ .zip) : spécification complète pour porter la présentation validée dans les modèles Dolibarr ingdevis / ingfacture et les attestations.
+- En-tête Word corrigé : civil_engine/reports/assets/EN_TETE_INGENIERIE_2026_corrige.docx (mobile +212 6 62 60 41 54, TP 26902222, capital 100 000 DH).
+- API : /anchorage-details-dxf et /foundation-sections-dxf acceptent project_name, project_number, plan_date (cartouche rempli).
