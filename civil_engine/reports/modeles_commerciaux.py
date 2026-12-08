@@ -300,8 +300,33 @@ def _bloc_titre(pg: Page, titre: str, ref: str, infos: list[tuple[str, str]],
     pg.y = min(yy, top - bh) - 6 * mm
 
 
+def _qr(c, data: str, x: float, y_haut: float, taille: float) -> None:
+    """QR code carre de `taille`, coin haut-gauche en (x, y_haut)."""
+    from reportlab.graphics import renderPDF
+    from reportlab.graphics.barcode import qr as _qrmod
+    from reportlab.graphics.shapes import Drawing
+
+    w = _qrmod.QrCodeWidget(data, barLevel="M")
+    x0, y0, x1, y1 = w.getBounds()
+    dr = Drawing(taille, taille, transform=[taille / (x1 - x0), 0, 0, taille / (y1 - y0), 0, 0])
+    dr.add(w)
+    renderPDF.draw(dr, c, x, y_haut - taille)
+
+
+def qr_contenu(type_doc: str, ref: str, date: str, ttc: float, client: str) -> str:
+    """Texte encode dans le QR : identifie le document et son montant."""
+    return "\n".join([
+        f"{SOCIETE['raison_sociale']} - ICE {SOCIETE['ice']}",
+        f"{type_doc} {ref} du {date}",
+        f"Client : {client}",
+        f"Montant TTC : {montant(ttc)} MAD",
+        SOCIETE["web"],
+    ])
+
+
 def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float,
-                    entete_blanc: bool = False) -> tuple[float, float, float]:
+                    entete_blanc: bool = False,
+                    qr_info: tuple[str, str, str, str] | None = None) -> tuple[float, float, float]:
     """Tableau des prestations ; retourne (HT, TVA, TTC).
 
     entete_blanc : bande d'en-tete sur fond blanc (texte noir, filet dessus
@@ -384,6 +409,26 @@ def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float,
     pg.saut_si(26 * mm)
     pg.y -= 3 * mm
     bx = xs[4] - 22 * mm
+    if qr_info:
+        # QR a gauche des totaux (place libre), avec sa legende
+        # dans un cadre a bords arrondis, comme les autres blocs du document
+        taille, pad = 20 * mm, 2 * mm
+        cadre_h = taille + 2 * pad
+        cadre_w = taille + 2 * pad + 36 * mm
+        haut = pg.y + 0.5 * mm
+        c.setStrokeColor(GRIS_CLAIR)
+        c.setFillColor(white)
+        c.setLineWidth(0.8)
+        c.roundRect(MARGE, haut - cadre_h, cadre_w, cadre_h, 2 * mm, stroke=1, fill=1)
+        _qr(c, qr_contenu(qr_info[0], qr_info[1], qr_info[2], ttc, qr_info[3]),
+            MARGE + pad, haut - pad, taille)
+        c.setFillColor(GRIS)
+        c.setFont("Helvetica", 7)
+        lx = MARGE + taille + 2 * pad + 1 * mm
+        for k, l in enumerate(["Scannez pour vérifier", f"{qr_info[0].lower()} {qr_info[1]}",
+                               "(référence, date, montant)"]):
+            c.drawString(lx, haut - (9 + 3.4 * k) * mm, l)
+        y_qr_bas = haut - cadre_h
     for k, (lib, val, fort) in enumerate([("Total HT", total_ht, False),
                                           (f"TVA {tva * 100:g} %", t_tva, False),
                                           ("Total TTC (DH)", ttc, True)]):
@@ -399,6 +444,8 @@ def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float,
         c.drawString(bx + 3 * mm, pg.y - 4.5 * mm, lib)
         c.drawRightString(xs[-1] - 2 * mm, pg.y - 4.5 * mm, montant(val))
         pg.y -= hh
+    if qr_info:
+        pg.y = min(pg.y, y_qr_bas)
     return total_ht, t_tva, ttc
 
 
@@ -442,7 +489,8 @@ def devis_pdf(d: dict[str, Any], path: Path) -> Path:
         ("Interlocuteur", d["interlocuteur"])], d["client"])
     pg.texte("Objet : " + d["objet"], size=9.5, font="Helvetica-Bold")
     pg.espace(3)
-    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20), entete_blanc=True)
+    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20), entete_blanc=True,
+                                   qr_info=("Devis", d["ref"], d["date"], d["client"]["nom"]))
     _arrete(pg, "Arrêté le présent devis à la somme de :", ttc)
     _conditions(pg, "Conditions", d["conditions"])
     _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} — cachet et signature",
@@ -458,7 +506,8 @@ def facture_pdf(d: dict[str, Any], path: Path) -> Path:
         ("Réf. devis / BC", d["ref_devis"])], d["client"])
     pg.texte("Objet : " + d["objet"], size=9.5, font="Helvetica-Bold")
     pg.espace(3)
-    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20))
+    ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20),
+                                   qr_info=("Facture", d["ref"], d["date"], d["client"]["nom"]))
     _arrete(pg, "Arrêtée la présente facture à la somme de :", ttc)
     # reglement
     c = pg.c
