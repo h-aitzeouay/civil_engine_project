@@ -220,6 +220,12 @@ def _fit_in_cell(e, room: tuple[float, float], wrap: bool) -> None:
         e.dxf.char_height = h
 
 
+_CONTACT_FIXES = (
+    ("Tel 2:+2126626041541", "Tel 2:+212662604154"),
+    ("Email :contact@ingenierie.co", "Email :contact@ingenieriecom.com"),
+)
+
+
 def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
     """
     Charge le gabarit cartouche, remplace les textes variables selon `values`,
@@ -242,6 +248,15 @@ def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
         if (ext.has_data and ext.extmin.y - oy > DRAW_AREA_Y_MM[0] - 3.0
                 and max(ext.size.x, ext.size.y) < 1.0):
             msp.delete_entity(e)
+
+    # Coordonnees du bureau confirmees (en-tete 2026) : le gabarit porte un
+    # mobile a 13 chiffres et une adresse e-mail tronquee.
+    contact_lines = []
+    for e in msp.query("MTEXT"):
+        for wrong, right in _CONTACT_FIXES:
+            if wrong in e.text:
+                e.text = e.text.replace(wrong, right)
+                contact_lines.append(e)
 
     project_number = values.get("project_number", "")
     sheet = str(values.get("sheet_index", "") or "1")
@@ -279,6 +294,7 @@ def _prepare_filled_template(values: dict[str, str], tmp_path: Path) -> Path:
                         e.text = _wrap_like(e.text, new_val)
                 filled.append((e, resolved_key))
                 break
+    filled += [(e, "contact") for e in contact_lines]
 
     # Ajustement a la case, avec les hauts des autres textes comme butees
     # (les textes du gabarit sont cales en haut : insert.y = haut du texte).

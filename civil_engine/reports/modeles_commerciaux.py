@@ -8,19 +8,16 @@ produit, avec des donnees d'exemple FICTIVES et le filigrane
 - un devis, une facture,
 - une attestation de travail, une attestation de salaire.
 
-Charte : couleurs relevees sur le logo, logo vectoriel plein (meme source
-que le cartouche des plans), coordonnees du bureau reprises du cartouche.
-Les mentions legales (RC, IF, ICE, Patente, CNSS, RIB) sont a completer dans
-SOCIETE : elles ne figurent dans aucune source du depot.
+Mise en page de l'en-tete officiel EN_TETE_INGENIERIE_2026.docx : logo en
+haut a gauche (images de l'en-tete dans assets/), pied avec barre
+rouge/noire, coordonnees, RC / IF / TP / ICE / CNSS et RIB.
 
 Statut : MODELES EN ATTENTE DE VALIDATION. Une fois valides, ils servent de
 reference pour les modeles PDF de Dolibarr (devis, factures, attestations).
 """
 from __future__ import annotations
 
-import json
 import sys
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -38,29 +35,35 @@ GRIS = HexColor("#6C6E70")
 GRIS_CLAIR = HexColor("#D9DADB")
 FOND = HexColor("#F4F4F5")
 
-LOGO_VECTORS = Path(__file__).resolve().parents[1] / "plans" / "templates" / "logo_vectors.json"
 
-A_COMPLETER = "[à compléter]"
+ASSETS = Path(__file__).resolve().parent / "assets"
+# Images de l'en-tete officiel (EN_TETE_INGENIERIE_2026.docx)
+LOGO_MOTIF = ASSETS / "entete_motif.png"         # vague de points rouges
+LOGO_TEXTE = ASSETS / "entete_logo.png"          # INGENIERIE.COM + arabe
+MOTIF_PIED = ASSETS / "entete_motif_pied.png"    # vague estompee du pied
 
+# Coordonnees et mentions : pied de l'en-tete officiel 2026.
 SOCIETE: dict[str, str] = {
     "raison_sociale": "INGENIERIE.COM",
-    "forme": "SARL",                       # a confirmer
-    "capital": A_COMPLETER,
-    "activite": "Bureau d'études techniques — Structure, VRD, suivi de travaux",
-    "adresse": "Lots N°11 Al Wifaq, Étage 1, Bureau 2",
+    "forme": "SARL",
+    "adresse": "N° 11 Lots Al Wifaq - Étg 1 Bur 2",
+    "code_postal": "12003",
     "ville": "Témara",
     "pays": "Maroc",
-    "tel": "+212 5 37 41 02 20",
-    "mobiles": "+212 6 61 83 00 32",       # le 2e numero du cartouche (+2126626041541) a un chiffre de trop
-    "email": "contact@ingenierie.co",      # tel qu'au cartouche : .co ou .com ? a confirmer
-    "rc": A_COMPLETER,
-    "if": A_COMPLETER,
-    "ice": A_COMPLETER,
-    "patente": A_COMPLETER,
-    "cnss": A_COMPLETER,
-    "banque": A_COMPLETER,
-    "rib": A_COMPLETER,
-    "signataire": A_COMPLETER,
+    "tel": "+212 5 37 410 220",
+    # l'en-tete ecrit "+212 6 662 604 154" (un chiffre de trop) ; numero confirme :
+    "mobile_1": "+212 6 62 60 41 54",
+    "mobile_2": "+212 6 61 83 00 32",
+    "fax": "+212 5 22 720 429",
+    "email": "contact@ingenieriecom.com",
+    "web": "www.ingenieriecom.com",
+    "rc": "141461",
+    "if": "60228089",
+    "tp": "28302011",
+    "ice": "003438236000023",
+    "cnss": "5311801",
+    "banque": "Attijariwafa bank (AWB)",
+    "rib": "007 780 0002279000003198 26",
     "qualite_signataire": "Gérant",
 }
 
@@ -166,28 +169,6 @@ def _wrap(text: str, font: str, size: float, width: float) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- logo
-def dessiner_logo(c: Canvas, x: float, y: float, largeur: float) -> float:
-    """Logo plein (un trace par couleur, pair-impair) ; retourne sa hauteur."""
-    d = json.loads(LOGO_VECTORS.read_text())
-    bx0, by0, bx1, by1 = d["bbox"]
-    k = largeur / (bx1 - bx0)
-    groupes: dict[tuple, list] = defaultdict(list)
-    for pa in d["paths"]:
-        if len(pa["pts"]) > 2:
-            groupes[tuple(pa.get("rgb", [0, 0, 0]))].append(pa["pts"])
-    for rgb, chemins in groupes.items():
-        p = c.beginPath()
-        for pts in chemins:
-            p.moveTo(x + (pts[0][0] - bx0) * k, y + (pts[0][1] - by0) * k)
-            for px, py in pts[1:]:
-                p.lineTo(x + (px - bx0) * k, y + (py - by0) * k)
-            p.close()
-        c.setFillColorRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255)
-        c.drawPath(p, stroke=0, fill=1, fillMode=0)  # 0 = pair-impair
-    return (by1 - by0) * k
-
-
 # ---------------------------------------------------------------- page commune
 class Page:
     """En-tete, pied de page legal et filigrane communs a tous les modeles."""
@@ -212,45 +193,51 @@ class Page:
             c.rotate(35)
             c.drawCentredString(0, 0, self.filigrane)
             c.restoreState()
-        # bandeau haut : filet rouge
-        c.setFillColor(ROUGE)
-        c.rect(0, PAGE_H - 4 * mm, PAGE_W, 4 * mm, stroke=0, fill=1)
-        # logo + coordonnees
-        dessiner_logo(c, MARGE, PAGE_H - 32 * mm, 58 * mm)
-        c.setFillColor(NOIR)
-        c.setFont("Helvetica-Bold", 8.5)
-        xr = PAGE_W - MARGE
-        y = PAGE_H - 13 * mm
-        c.drawRightString(xr, y, SOCIETE["raison_sociale"])
-        c.setFont("Helvetica", 7.8)
-        c.setFillColor(GRIS)
-        for ligne in (SOCIETE["activite"],
-                      f"{SOCIETE['adresse']} — {SOCIETE['ville']}, {SOCIETE['pays']}",
-                      f"Tél. {SOCIETE['tel']}  ·  Mob. {SOCIETE['mobiles']}",
-                      SOCIETE["email"]):
-            y -= 3.8 * mm
-            c.drawRightString(xr, y, ligne)
-        self.y = PAGE_H - 32 * mm - 6 * mm
+        # En-tete officiel : vague de points + logo, en haut a gauche
+        top = PAGE_H - 4 * mm
+        c.drawImage(str(LOGO_MOTIF), 7 * mm, top - 17.5 * mm, 22.2 * mm, 17.5 * mm, mask="auto")
+        c.drawImage(str(LOGO_TEXTE), 26 * mm, top - 20.4 * mm, 33.3 * mm, 20.4 * mm, mask="auto")
+        self.y = top - 20.4 * mm - 8 * mm
         self.pied()
 
     def pied(self) -> None:
+        """Pied de l'en-tete officiel : barre rouge/noire, coordonnees, mentions, RIB."""
         c = self.c
-        y = 14 * mm
-        c.setStrokeColor(ROUGE)
-        c.setLineWidth(0.8)
-        c.line(MARGE, y + 5 * mm, PAGE_W - MARGE, y + 5 * mm)
+        x_barre, y0, h_barre = 9.7 * mm, 10 * mm, 30.6 * mm
+        c.setFillColor(ROUGE_VIF)
+        c.rect(x_barre, y0 + h_barre * 0.30, 2 * mm, h_barre * 0.70, stroke=0, fill=1)
+        c.setFillColor(NOIR)
+        c.rect(x_barre, y0, 2 * mm, h_barre * 0.30, stroke=0, fill=1)
+        S = SOCIETE
+        lignes = [
+            [("b", f"{S['raison_sociale']} "), ("", S["forme"])],
+            [("", f"{S['adresse']}, {S['code_postal']} {S['ville']} {S['pays']}".upper())],
+            [("b", "RIB : "), ("", f"AWB - {S['raison_sociale']} : {S['rib']}")],
+            [("b", "RC : "), ("", f"{S['rc']} - "), ("b", "IF : "), ("", f"{S['if']} - "),
+             ("b", "TP : "), ("", f"{S['tp']} - "), ("b", "ICE : "), ("", f"{S['ice']} - "),
+             ("b", "CNSS : "), ("", S["cnss"])],
+            [("b", "TEL : "), ("", f"{S['tel']}  |  {S['mobile_1']}  |  {S['mobile_2']}")],
+            [("b", "FAX : "), ("", f"{S['fax']}   "), ("b", "Email : "),
+             ("", f"{S['email']}  |  {S['web']}")],
+        ]
+        size = 7.2
+        y = y0 + h_barre - 3.6 * mm
+        for ligne in lignes:
+            x = x_barre + 5 * mm
+            for style, txt in ligne:
+                font = "Helvetica-Bold" if style == "b" else "Helvetica"
+                c.setFont(font, size)
+                c.setFillColor(NOIR)
+                c.drawString(x, y, txt)
+                x += stringWidth(txt, font, size)
+            y -= 5.0 * mm
+        c.drawImage(str(MOTIF_PIED), 184 * mm, y0 + 8 * mm, 17 * mm, 13.4 * mm, mask="auto")
         c.setFont("Helvetica", 6.8)
         c.setFillColor(GRIS)
-        l1 = (f"{SOCIETE['raison_sociale']} {SOCIETE['forme']} au capital de {SOCIETE['capital']} DH — "
-              f"{SOCIETE['adresse']}, {SOCIETE['ville']}")
-        l2 = (f"RC {SOCIETE['rc']} · IF {SOCIETE['if']} · ICE {SOCIETE['ice']} · "
-              f"Patente {SOCIETE['patente']} · CNSS {SOCIETE['cnss']}")
-        c.drawCentredString(PAGE_W / 2, y + 1.5 * mm, l1)
-        c.drawCentredString(PAGE_W / 2, y - 2 * mm, l2)
-        c.drawRightString(PAGE_W - MARGE, y - 6 * mm, f"Page {self.page}")
+        c.drawRightString(PAGE_W - MARGE, 5 * mm, f"Page {self.page}")
 
     def saut_si(self, hauteur: float) -> None:
-        if self.y - hauteur < 30 * mm:
+        if self.y - hauteur < 46 * mm:   # au-dessus du pied officiel
             self.c.showPage()
             self.debut_page()
 
@@ -353,7 +340,7 @@ def _tableau_lignes(pg: Page, lignes: list[dict[str, Any]], tva: float) -> tuple
         des = _wrap(li["designation"], "Helvetica", 8.5, cols[1][1] - 4 * mm)
         detail = _wrap(li.get("detail", ""), "Helvetica-Oblique", 7.5, cols[1][1] - 4 * mm) if li.get("detail") else []
         h = (2.4 + 3.9 * len(des) + 3.4 * len(detail) + 1.6) * mm
-        if pg.y - h < 60 * mm:
+        if pg.y - h < 70 * mm:
             c.showPage()
             pg.debut_page()
             entete()
@@ -446,7 +433,7 @@ def devis_pdf(d: dict[str, Any], path: Path) -> Path:
     ht, tva, ttc = _tableau_lignes(pg, d["lignes"], d.get("tva", 0.20))
     _arrete(pg, "Arrêté le présent devis à la somme de :", ttc)
     _conditions(pg, "Conditions", d["conditions"])
-    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\n{SOCIETE['signataire']}, {SOCIETE['qualite_signataire']}",
+    _visas(pg, f"Pour {SOCIETE['raison_sociale']}\nLe {SOCIETE['qualite_signataire']} — cachet et signature",
            "Bon pour accord — le client\nDate, cachet et signature\n« Lu et approuvé »")
     pg.save()
     return path
@@ -506,11 +493,11 @@ def attestation_pdf(d: dict[str, Any], path: Path) -> Path:
     pg.espace(14)
 
     corps = (
-        f"Nous soussignés, société {SOCIETE['raison_sociale']}, {SOCIETE['forme']} au capital de "
-        f"{SOCIETE['capital']} dirhams, dont le siège est situé {SOCIETE['adresse']}, "
-        f"{SOCIETE['ville']}, immatriculée au registre du commerce sous le n° {SOCIETE['rc']} "
-        f"et affiliée à la CNSS sous le n° {SOCIETE['cnss']}, représentée par "
-        f"{SOCIETE['signataire']} en qualité de {SOCIETE['qualite_signataire']},"
+        f"Nous soussignés, société {SOCIETE['raison_sociale']} {SOCIETE['forme']}, dont le siège est "
+        f"situé {SOCIETE['adresse']}, {SOCIETE['code_postal']} {SOCIETE['ville']}, immatriculée au "
+        f"registre du commerce sous le n° {SOCIETE['rc']}, identifiant fiscal {SOCIETE['if']}, "
+        f"ICE {SOCIETE['ice']}, affiliée à la CNSS sous le n° {SOCIETE['cnss']}, "
+        f"représentée par son {SOCIETE['qualite_signataire']},"
     )
     pg.texte(corps, size=10.5, interligne=1.6)
     pg.espace(5)

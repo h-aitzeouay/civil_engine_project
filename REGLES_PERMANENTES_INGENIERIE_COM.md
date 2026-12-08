@@ -61,6 +61,13 @@
 - Échelle normalisée (1/50, 1/75, 1/100...) choisie pour que la zone tienne, écrite au cartouche ; 1/50 visé pour que les écritures restent lisibles (≥ 1.5 mm sur papier).
 - Détails types importés (gabarit details_standards.dxf) : sans échelle, cartouche « S.E. ».
 
+### Coordonnées et en-tête du bureau
+- Source unique : l'en-tête officiel EN_TETE_INGENIERIE_2026 (logo, motif, pied de page à barre rouge/noire).
+- Téléphone mobile confirmé : +212 6 62 60 41 54 ; e-mail confirmé : contact@ingenieriecom.com.
+- Le cartouche A3 corrige automatiquement « Tel 2 » et « Email » du gabarit et les ajuste à leur case.
+- Devis, factures et attestations reprennent l'en-tête et le pied officiels (RC 141461, IF 60228089, TP 28302011, ICE 003438236000023, CNSS 5311801, RIB AWB).
+- Conditions de devis par défaut validées : 30 % à la commande, 50 % à la remise des plans d'exécution, 20 % à l'achèvement du gros œuvre ; délai 4 semaines.
+
 ### Prochaine étape
 - Générer les attentes poteaux.
 - Générer des coupes types SI / SE / SC / RL.
@@ -398,3 +405,7 @@
 - Planches multiples à échelle normalisée ; cartouche ajusté case par case ; fantômes du gabarit cartouche supprimés.
 - Restent signalés (gabarit client details_standards.dxf, non modifié) : quelques cotes du gabarit posées sur leurs traits.
 - Modèles devis / facture / attestations (civil_engine/reports/modeles_commerciaux.py) et plans types dans modeles_a_valider/, en attente de validation.
+
+## Coordonnées et en-tête officiel
+- Modèles commerciaux alignés sur l'en-tête 2026 (images officielles dans civil_engine/reports/assets/).
+- Cartouche : mobile et e-mail corrigés, contrôle text_qa toujours à zéro sur les planches générées.
