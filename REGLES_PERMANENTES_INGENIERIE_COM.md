@@ -67,6 +67,7 @@
 - Le cartouche A3 corrige automatiquement « Tel 2 » et « Email » du gabarit et les ajuste à leur case.
 - Devis, factures et attestations reprennent l'en-tête et le pied officiels (RC 141461, IF 60228089, TP 26902222 — l'en-tête Word porte à tort 28302011, ICE 003438236000023, CNSS 5311801, RIB AWB).
 - Conditions de devis par défaut validées : 30 % à la commande, 50 % à la remise des plans d'exécution, 20 % à l'achèvement du gros œuvre ; délai 4 semaines.
+- Devis et facture VALIDÉS (08/12/2026) : en-tête du tableau sur fond blanc (texte noir, filets dessus/dessous) ; QR code d'identification (société, ICE, référence, date, client, TTC, site) dans un cadre à bords arrondis, à gauche des totaux ; total TTC en bande rouge.
 
 ### Prochaine étape
 - Générer les attentes poteaux.
